@@ -163,7 +163,8 @@ jobs:
           echo "CONFIG_VERSIONOPT=y" >> .config
           echo "CONFIG_VERSION_CODE=\"${FW_REV}\"" >> .config
 
-          # 默认启用 ccache 并持久化编译缓存
+          # 默认启用 DEVEL + ccache（CONFIG_CCACHE 依赖 CONFIG_DEVEL）并持久化编译缓存
+          echo "CONFIG_DEVEL=y" >> .config
           echo "CONFIG_CCACHE=y" >> .config
 
           make defconfig
@@ -176,6 +177,8 @@ jobs:
             "CONFIG_TARGET_zte_zx279133=y"
             "CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y"
             "CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y"
+            "CONFIG_DEVEL=y"
+            "CONFIG_CCACHE=y"
             "CONFIG_PACKAGE_kmod-zte-npu=y"
             "CONFIG_PACKAGE_kmod-zte-fnoffload=y"
             "CONFIG_PACKAGE_kmod-zte-npu-pon=y"
@@ -270,9 +273,9 @@ jobs:
           CFG_HASH="$(sha256sum .config | cut -c1-12)"
           DL_CFG_HASH="$(cat "${GITHUB_WORKSPACE}/configs/f7005mv3.config" feeds.conf.default | sha256sum | cut -c1-12)"
 
-          TC_CACHE_PREFIX="tc-v1-${OS_ID}-zte-zx279133"
+          TC_CACHE_PREFIX="tc-v2-${OS_ID}-zte-zx279133"
           TC_CACHE_KEY="${TC_CACHE_PREFIX}-${TC_HASH}"
-          CCACHE_PREFIX="ccache-v1-${OS_ID}-f7005mv3"
+          CCACHE_PREFIX="ccache-v2-${OS_ID}-f7005mv3"
           CCACHE_KEY="${CCACHE_PREFIX}-${UPSTREAM_SHA}-${CFG_HASH}"
           DL_PREFIX="dl-v1-zwrt-naivefalse"
           DL_SB_PREFIX="${DL_PREFIX}-sb${SINGBOX_RESOLVED_VERSION}"
@@ -370,6 +373,7 @@ jobs:
           echo ">>> Building tools and toolchain with $(nproc) threads..."
           make -j"$(nproc)" tools/compile || make -j1 V=s tools/compile
           make -j"$(nproc)" toolchain/compile || make -j1 V=s toolchain/compile
+          ls -la staging_dir/host/bin/ccache
           sleep 1
           for stdir in staging_dir/toolchain-*/stamp; do
             [ -d "$stdir" ] && [ -f "$stdir/.gcc_final_installed" ] && touch "$stdir/.toolchain_compile"
