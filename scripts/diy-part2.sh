@@ -253,7 +253,7 @@ remove_wireguard_and_zwrt_themes() {
   # 1. 移除 ZWRT SoC 级强制 select 的 WireGuard 包
   local zte_cfg_in="target/linux/zte/image/Config.in"
   if [ -f "${zte_cfg_in}" ]; then
-    sed -i -E '/select PACKAGE_(kmod-wireguard|wireguard-tools|luci-proto-wireguard)\b/d' "${zte_cfg_in}"
+    sed -i -E '/select[[:space:]]+PACKAGE_(kmod-wireguard|wireguard-tools|luci-proto-wireguard)([[:space:]]|$)/d' "${zte_cfg_in}"
     echo ">>> [diy-part2] 已从 ${zte_cfg_in} 移除 WireGuard 强依赖"
   fi
   local zte_target_mk="target/linux/zte/zx279133/target.mk"
@@ -265,7 +265,7 @@ remove_wireguard_and_zwrt_themes() {
   # 2. 移除 pon-onus.mk 中的 luci-theme-bootstrap 与 luci-theme-design，统一改为 luci-theme-argon
   local pon_mk="target/linux/zte/image/pon-onus.mk"
   if [ -f "${pon_mk}" ]; then
-    sed -i -E 's/luci-theme-bootstrap[[:space:]]+luci-theme-design/luci-theme-argon/g; s/\bluci-theme-design\b//g; s/\bluci-theme-bootstrap\b/luci-theme-argon/g' "${pon_mk}"
+    sed -i -E 's/luci-theme-bootstrap[[:space:]]+luci-theme-design/luci-theme-argon/g; s/(^|[[:space:]])luci-theme-design([[:space:]]|$)/\1\2/g; s/(^|[[:space:]])luci-theme-bootstrap([[:space:]]|$)/\1luci-theme-argon\2/g' "${pon_mk}"
     echo ">>> [diy-part2] 已将 ${pon_mk} 默认主题替换为仅保留 luci-theme-argon"
   fi
 
