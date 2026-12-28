@@ -1,0 +1,48 @@
+{
+  "updated_at": "2026-12-28T11:09:33Z",
+  "upstreams": {
+    "zwrt": {
+      "id": "770b9f0ccf82e83901a3110f8c9611e4d631b44c",
+      "short": "770b9f0c",
+      "timestamp": "2026-12-28T07:03:38Z",
+      "summary": "zte: add ZTE ZXHN G301 (ZX279132) support with sysupgrade (#666, #667)"
+    },
+    "openwrt_momo": {
+      "id": "201584dde933e9b1b094bca313719466cd1a3910",
+      "short": "201584dd",
+      "timestamp": "2026-12-09T09:19:37Z",
+      "summary": "fix: keep flags interval/auto-merge only for ip/port sets"
+    },
+    "sing_box": {
+      "id": "v1.15.0-beta.6",
+      "short": "v1.15.0-beta.6",
+      "timestamp": "2026-12-24T10:39:25Z",
+      "summary": "1.15.0-beta.6"
+    },
+    "luci_theme_argon": {
+      "id": "v3.2.3",
+      "short": "v3.2.3",
+      "timestamp": "2026-12-22T08:06:03Z",
+      "summary": "v3.2.3"
+    },
+    "unishare": {
+      "id": "7dff0a2b30fd8432489bfc0fc99d39e9d9115e50",
+      "short": "7dff0a2b",
+      "timestamp": "2025-12-05T05:27:11Z",
+      "summary": "unishare: fix path with space on webdav"
+    },
+    "webdav2": {
+      "id": "2b544bd5761cc0cc774e0d405fa17d0041c48b2b",
+      "short": "2b544bd5",
+      "timestamp": "2026-04-15T09:46:10Z",
+      "summary": "webdav2: upgrade to 4.3.2"
+    },
+    "luci_app_unishare": {
+      "id": "eb135725797c6091ecab14100cc992964b98d72a",
+      "short": "eb135725",
+      "timestamp": "2025-12-22T05:57:48Z",
+      "summary": "luci-app-unishare: fix NPE on save if path='/'"
+    }
+  },
+  "note": "auto-initialized baseline on first run"
+}
