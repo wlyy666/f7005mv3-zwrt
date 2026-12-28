@@ -6,7 +6,7 @@ REPO_ROOT="${REPO_ROOT:?REPO_ROOT env var is required}"
 TARGET_REPO="${TARGET_REPO:-pangyuanyang-sketch/f7005mv3-zwrt}"
 LAN_IP="${LAN_IP:-192.168.1.1}"
 HOSTNAME="${HOSTNAME:-F7005MV3}"
-SINGBOX_VERSION="${SINGBOX_VERSION:-latest}"
+SINGBOX_VERSION="${SINGBOX_VERSION:-beta}"
 SINGBOX_WITH_NAIVE="${SINGBOX_WITH_NAIVE:-false}"
 BUILD_DATE_TAG="${BUILD_DATE:-$(date +%Y%m%d)}"
 
@@ -53,7 +53,14 @@ sync_singbox_upstream() {
 
   local tag=""
   local api_json=""
-  if [ "${SINGBOX_VERSION}" = "latest" ]; then
+  if [ "${SINGBOX_VERSION}" = "beta" ]; then
+    echo ">>> [diy-part2] 查询 SagerNet/sing-box 最新 Beta 测试版 Release..."
+    api_json="$(curl -fsSL "${curl_auth[@]}" -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/SagerNet/sing-box/releases?per_page=30" || \
+      curl -fsSL -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/SagerNet/sing-box/releases?per_page=30")"
+    tag="$(printf '%s' "${api_json}" | jq -r '([.[] | select((.prerelease == true) and (.tag_name | test("beta"; "i")))][0].tag_name) // ([.[] | select(.prerelease == true)][0].tag_name) // .[0].tag_name')"
+  elif [ "${SINGBOX_VERSION}" = "latest" ]; then
     echo ">>> [diy-part2] 查询 SagerNet/sing-box 最新正式版 Release..."
     api_json="$(curl -fsSL "${curl_auth[@]}" -H "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/SagerNet/sing-box/releases/latest" || \
@@ -77,11 +84,14 @@ sync_singbox_upstream() {
   fi
 
   local target_ver="${tag#v}"
+  # OpenWrt 25.12 APK v3 不允许 PKG_VERSION 含 '-' 或预发布 '.'（如 1.15.0-beta.6 -> 1.15.0_beta6）
+  local apk_pkg_ver
+  apk_pkg_ver="$(printf '%s' "${target_ver}" | sed -E 's/-(alpha|beta|pre|rc)\.([0-9]+)/_\1\2/i; s/-/_/g')"
   local cur_ver
   cur_ver="$(sed -n 's/^PKG_VERSION:=//p' "${mk}" | head -n1)"
-  echo ">>> [diy-part2] SagerNet/sing-box 目标版本: ${target_ver} (当前 Makefile: ${cur_ver})"
+  echo ">>> [diy-part2] SagerNet/sing-box 目标版本: ${target_ver} (APK PKG_VERSION: ${apk_pkg_ver}, 当前 Makefile: ${cur_ver})"
 
-  if [ "${cur_ver}" != "${target_ver}" ]; then
+  if [ "${cur_ver}" != "${apk_pkg_ver}" ] || [ "${target_ver}" != "${apk_pkg_ver}" ]; then
     local tar_url="https://codeload.github.com/SagerNet/sing-box/tar.gz/v${target_ver}?"
     local tmp_tar="/tmp/sing-box-${target_ver}.tar.gz"
     echo ">>> [diy-part2] 下载 SagerNet/sing-box v${target_ver} 源码并计算 SHA256..."
@@ -90,10 +100,21 @@ sync_singbox_upstream() {
     target_hash="$(sha256sum "${tmp_tar}" | awk '{print $1}')"
     rm -f "${tmp_tar}"
 
-    echo ">>> [diy-part2] 更新 ${mk}: PKG_VERSION=${target_ver}, PKG_HASH=${target_hash}"
-    sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${target_ver}|" "${mk}"
+    echo ">>> [diy-part2] 更新 ${mk}: PKG_VERSION=${apk_pkg_ver}, upstream=${target_ver}, PKG_HASH=${target_hash}"
+    sed -i "s|^PKG_VERSION:=.*|PKG_VERSION:=${apk_pkg_ver}|" "${mk}"
     sed -i "s|^PKG_RELEASE:=.*|PKG_RELEASE:=1|" "${mk}"
     sed -i "s|^PKG_HASH:=.*|PKG_HASH:=${target_hash}|" "${mk}"
+
+    if [ "${apk_pkg_ver}" != "${target_ver}" ]; then
+      sed -i "s|^PKG_SOURCE:=.*|PKG_SOURCE:=\$(PKG_NAME)-${target_ver}.tar.gz|" "${mk}"
+      sed -i "s|^PKG_SOURCE_URL:=.*|PKG_SOURCE_URL:=https://codeload.github.com/SagerNet/sing-box/tar.gz/v${target_ver}?|" "${mk}"
+      if grep -q '^PKG_BUILD_DIR:=' "${mk}"; then
+        sed -i "s|^PKG_BUILD_DIR:=.*|PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-${target_ver}|" "${mk}"
+      else
+        sed -i "/^PKG_HASH:=/a PKG_BUILD_DIR:=\$(BUILD_DIR)/\$(PKG_NAME)-${target_ver}" "${mk}"
+      fi
+      sed -i "s|constant\.Version=\$(PKG_VERSION)|constant.Version=${target_ver}|g" "${mk}"
+    fi
   fi
 
   # 校验 sing-box go.mod 需求与 feed 中默认 golang 版本兼容性（仅提示告警）
@@ -122,8 +143,8 @@ sync_singbox_upstream() {
 
   local final_ver
   final_ver="$(sed -n 's/^PKG_VERSION:=//p' "${mk}" | head -n1)"
-  echo ">>> [diy-part2] 最终将编译 SagerNet/sing-box 版本: ${final_ver}"
-  [ -n "${GITHUB_ENV:-}" ] && echo "SINGBOX_RESOLVED_VERSION=${final_ver}" >> "${GITHUB_ENV}"
+  echo ">>> [diy-part2] 最终将编译 SagerNet/sing-box 版本: ${target_ver} (APK PKG_VERSION=${final_ver})"
+  [ -n "${GITHUB_ENV:-}" ] && echo "SINGBOX_RESOLVED_VERSION=${target_ver}" >> "${GITHUB_ENV}"
 }
 
 sync_argon_upstream() {
@@ -226,6 +247,31 @@ sync_unishare_packages() {
   echo ">>> [diy-part2] 已就绪: package/unishare, package/webdav2, package/luci-app-unishare"
 }
 
+remove_wireguard_and_zwrt_themes() {
+  echo ">>> [diy-part2] 从 ZWRT 默认包集合中移除 WireGuard 与 Design/Bootstrap 主题..."
+
+  # 1. 移除 ZWRT SoC 级强制 select 的 WireGuard 包
+  local zte_cfg_in="target/linux/zte/image/Config.in"
+  if [ -f "${zte_cfg_in}" ]; then
+    sed -i -E '/select PACKAGE_(kmod-wireguard|wireguard-tools|luci-proto-wireguard)\b/d' "${zte_cfg_in}"
+    echo ">>> [diy-part2] 已从 ${zte_cfg_in} 移除 WireGuard 强依赖"
+  fi
+  local zte_target_mk="target/linux/zte/zx279133/target.mk"
+  if [ -f "${zte_target_mk}" ]; then
+    sed -i -E '/^[[:space:]]*(kmod-wireguard|wireguard-tools|luci-proto-wireguard)[[:space:]]*\\?[[:space:]]*$/d' "${zte_target_mk}"
+    echo ">>> [diy-part2] 已从 ${zte_target_mk} 移除 WireGuard 默认包"
+  fi
+
+  # 2. 移除 pon-onus.mk 中的 luci-theme-bootstrap 与 luci-theme-design，统一改为 luci-theme-argon
+  local pon_mk="target/linux/zte/image/pon-onus.mk"
+  if [ -f "${pon_mk}" ]; then
+    sed -i -E 's/luci-theme-bootstrap[[:space:]]+luci-theme-design/luci-theme-argon/g; s/\bluci-theme-design\b//g; s/\bluci-theme-bootstrap\b/luci-theme-argon/g' "${pon_mk}"
+    echo ">>> [diy-part2] 已将 ${pon_mk} 默认主题替换为仅保留 luci-theme-argon"
+  fi
+
+  rm -rf tmp/.packageinfo tmp/.config-package.in
+}
+
 configure_fwupdate_repo() {
   local fw_cfg="package/utils/fwupdate/files/fwupdate.config"
   local fw_uc="package/utils/fwupdate/files/fwupdate.uc"
@@ -290,9 +336,10 @@ EOF
     echo ">>> [fix] Applied miniupnpd 2.3.12 musl arc4random_uniform patch."
   fi
 
-  # 4. 移除自编固件不适用的 attendedsysupgrade（保留 ZWRT 内置 luci-theme-design，由 uci-defaults 将默认主题设为 Argon）
+  # 4. 移除自编固件不适用的 attendedsysupgrade，并将集合中默认 bootstrap 主题替换为 argon（仅保留 Argon 主题）
   if [ -d "feeds/luci/collections" ]; then
     find feeds/luci/collections -type f -name "Makefile" -exec sed -i '/attendedsysupgrade/d' {} +
+    find feeds/luci/collections -type f -name "Makefile" -exec sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' {} +
   fi
 
   # 5. 在 LuCI 系统概览页注入编译日期标识，并将编译日期拼入静态资源 ?v= 自动失效浏览器旧 JS 缓存
@@ -507,6 +554,7 @@ PYEOF
 sync_singbox_upstream
 sync_argon_upstream
 sync_unishare_packages
+remove_wireguard_and_zwrt_themes
 configure_fwupdate_repo
 apply_package_fixes
 

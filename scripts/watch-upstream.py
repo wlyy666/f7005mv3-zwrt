@@ -44,8 +44,8 @@ UPSTREAMS = [
     },
     {
         "key": "sing_box",
-        "label": "SagerNet/sing-box (latest release)",
-        "type": "release",
+        "label": "SagerNet/sing-box (latest beta)",
+        "type": "beta_release",
         "repo": "SagerNet/sing-box",
     },
     {
@@ -182,6 +182,21 @@ def fetch_upstream_item(item, token):
         tag = data["tag_name"]
         ts = data.get("published_at") or data.get("created_at") or ""
         name = (data.get("name") or tag).strip()
+        return {"id": tag, "short": tag, "timestamp": ts, "summary": name}
+
+    if kind == "beta_release":
+        _, releases = github_request(f"https://api.github.com/repos/{repo}/releases?per_page=30", token)
+        if not releases:
+            raise RuntimeError(f"No releases found for {repo}")
+        chosen = next(
+            (r for r in releases if r.get("prerelease") and "beta" in (r.get("tag_name") or "").lower()),
+            None,
+        )
+        if not chosen:
+            chosen = next((r for r in releases if r.get("prerelease")), releases[0])
+        tag = chosen["tag_name"]
+        ts = chosen.get("published_at") or chosen.get("created_at") or ""
+        name = (chosen.get("name") or tag).strip()
         return {"id": tag, "short": tag, "timestamp": ts, "summary": name}
 
     raise ValueError(f"Unsupported upstream type: {kind}")

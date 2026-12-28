@@ -1,6 +1,6 @@
 #!/bin/sh
 # 首次开机默认设置：
-# 1. 默认 LuCI 主题切换为 Argon（同时保留内置 Design 主题可手动切换）
+# 1. 默认 LuCI 主题切换为 Argon（固件仅保留 Argon 主题）
 if [ -d "/www/luci-static/argon" ]; then
 	uci -q set luci.main.mediaurlbase='/luci-static/argon'
 	uci -q set luci.themes.Argon='/luci-static/argon'

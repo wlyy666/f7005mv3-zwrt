@@ -38,7 +38,7 @@ KEY_PACKAGES = [
     ("Samba4", "samba4-server"),
     ("WebDAV2", "webdav2"),
     ("Argon 主题", "luci-theme-argon"),
-    ("Design 主题", "luci-theme-design"),
+    ("DDNS-Go", "ddns-go"),
 ]
 
 CATEGORY_META = {
@@ -334,7 +334,7 @@ def generate_changelog_section(target_repo, current_tag, curr_meta, token):
                 "subject": f"sing-box 核心升级：`v{prev_sb}` → `v{curr_sb}`",
                 "category": "proxy",
                 "affects": True,
-                "hint": "透明代理核心升级至原作者最新正式版（完整 full 协议支持）",
+                "hint": "透明代理核心升级至原作者最新 Beta 测试版（完整 full 协议支持）",
             }
         )
 
@@ -422,8 +422,9 @@ def build_static_section():
 - **透明代理**：`momo` + `luci-app-momo` + `sing-box`（`full` 全 Go 原生协议，含 SIGCHLD 并发与上传路径兜底修复）
 - **USB 存储与统一文件共享**：`automount` + `block-mount` + `ntfs3-mount`（ext4/exFAT/NTFS3/vfat + 中文编码）+ `luci-app-unishare`（Samba4 + WebDAV2）+ `luci-app-hd-idle`
 - **在线升级**：`fwupdate` + `luci-app-fwupdate`（默认检测本仓库 Releases，支持模型与修订号自动匹配）
-- **异地组网与工具**：`zerotier` + `luci-app-zerotier`、`wireguard-tools`、`luci-app-watchcat`、`luci-app-autoreboot`、`luci-app-ttyd`、`luci-app-upnp`、`ethtool-full`、`iperf3`、`htop`、`openssh-sftp-server`
-- **双主题**：`luci-theme-argon`（**默认**，jerrykuku 最新版，关在线壁纸 + 悬停防闪烁）+ `luci-theme-design`（ZWRT 内置）
+- **异地组网与 DDNS**：`zerotier` + `luci-app-zerotier`、`ddns-go` + `luci-app-ddns-go`（已移除 WireGuard 内核/工具/协议）
+- **常用工具**：`luci-app-watchcat`、`luci-app-autoreboot`、`luci-app-ttyd`、`luci-app-upnp`、`ethtool-full`、`iperf3`、`htop`、`openssh-sftp-server`
+- **主题**：仅保留 `luci-theme-argon`（jerrykuku 最新版，关在线壁纸 + 悬停防闪烁，已移除 ZWRT 默认 Design / Bootstrap 主题）
 
 ### 产物文件说明
 - `*-squashfs-sysupgrade-*.bin`：249 MiB 大分区正式持久化固件（文件名带 `-r<rev>-<hash>.bin` 供 `fwupdate` 自动识别）
@@ -532,7 +533,7 @@ def main():
         f"- **默认管理地址**：`http://{lan_ip}`（用户名 `root`，初始无密码，默认中文 + Argon 主题）\n"
         f"- **默认主机名**：`{hostname}`\n"
         f"- **sing-box 版本**：`v{singbox_ver}` (`full`, NaiveProxy/libcronet=`{singbox_naive}`)\n"
-        f"- **Argon 主题版本**：`v{argon_ver}`（同时内置 Design 主题）\n"
+        f"- **Argon 主题版本**：`v{argon_ver}`（唯一主题）\n"
         f"- **IPTV 套件 (`luci-app-zte-iptv`)**：`{enable_iptv}`\n\n"
     )
 

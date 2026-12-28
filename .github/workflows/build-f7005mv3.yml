@@ -140,7 +140,7 @@ jobs:
           TARGET_REPO: ${{ github.repository }}
           LAN_IP: ${{ inputs.lan_ip || '192.168.1.1' }}
           HOSTNAME: ${{ inputs.hostname || 'F7005MV3' }}
-          SINGBOX_VERSION: latest
+          SINGBOX_VERSION: beta
           SINGBOX_WITH_NAIVE: 'false'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -186,7 +186,6 @@ jobs:
             "CONFIG_PACKAGE_luci-app-zte-sqm=y"
             "CONFIG_PACKAGE_luci-app-zte-iptv=y"
             "CONFIG_PACKAGE_luci-theme-argon=y"
-            "CONFIG_PACKAGE_luci-theme-design=y"
             "CONFIG_PACKAGE_fwupdate=y"
             "CONFIG_PACKAGE_luci-app-fwupdate=y"
             "CONFIG_PACKAGE_momo=y"
@@ -194,6 +193,8 @@ jobs:
             "CONFIG_PACKAGE_sing-box=y"
             "CONFIG_PACKAGE_zerotier=y"
             "CONFIG_PACKAGE_luci-app-zerotier=y"
+            "CONFIG_PACKAGE_ddns-go=y"
+            "CONFIG_PACKAGE_luci-app-ddns-go=y"
             "CONFIG_PACKAGE_kmod-tcp-bbr=y"
             "CONFIG_PACKAGE_luci-app-watchcat=y"
             "CONFIG_PACKAGE_luci-app-autoreboot=y"
@@ -232,6 +233,11 @@ jobs:
             "CONFIG_PACKAGE_sing-box-tiny=y" \
             "CONFIG_PACKAGE_ksmbd-server=y" \
             "CONFIG_PACKAGE_luci-app-ksmbd=y" \
+            "CONFIG_PACKAGE_luci-theme-design=y" \
+            "CONFIG_PACKAGE_luci-theme-bootstrap=y" \
+            "CONFIG_PACKAGE_kmod-wireguard=y" \
+            "CONFIG_PACKAGE_wireguard-tools=y" \
+            "CONFIG_PACKAGE_luci-proto-wireguard=y" \
             "CONFIG_PACKAGE_luci-app-attendedsysupgrade=y"; do
             if grep -qx "${forbidden}" .config; then
               echo "[FORBIDDEN] ${forbidden} should not be enabled!"
