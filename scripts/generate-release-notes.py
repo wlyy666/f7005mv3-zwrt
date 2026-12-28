@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_REPO = "pangyuanyang-sketch/f7005mv3-zwrt"
+DEFAULT_REPO = "wlyy666/f7005mv3-zwrt"
 TAG_PREFIX = "f7005mv3-"
 
 KEY_PACKAGES = [

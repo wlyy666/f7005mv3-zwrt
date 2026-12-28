@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_TARGET_REPO = "pangyuanyang-sketch/f7005mv3-zwrt"
+DEFAULT_TARGET_REPO = "wlyy666/f7005mv3-zwrt"
 DEFAULT_TARGET_REF = "main"
 CST_TZ = datetime.timezone(datetime.timedelta(hours=8), name="Asia/Shanghai")
 

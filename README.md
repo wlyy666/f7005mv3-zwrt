@@ -1,7 +1,7 @@
 # ZTE ZXHN F7005MV3 — ZWRT (ImmortalWrt 25.12 / Linux 7.3) 云编译仓库
 
 面向 **中兴 ZXHN F7005MV3（中国移动版，HW V3.0，`vid=5`）** 的独立 GitHub Actions 云编译仓库。  
-上游基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`next` 分支，ImmortalWrt `openwrt-25.12` / Linux `7.3.10`），参考 [pt1500-h01-immortalwrt](https://github.com/pangyuanyang-sketch/pt1500-h01-immortalwrt) 的 PT1570 定制需求构建，自动同步最新版 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/releases) 及 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon/releases)，并将固件自动发布至本仓库 **Releases**。
+上游基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`next` 分支，ImmortalWrt `openwrt-25.12` / Linux `7.3.10`），参考 [pt1500-h01-immortalwrt](https://github.com/wlyy666/pt1500-h01-immortalwrt) 的 PT1570 定制需求构建，自动同步最新版 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/releases) 及 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon/releases)，并将固件自动发布至本仓库 **Releases**。
 
 ## 目标硬件规格
 
@@ -24,7 +24,7 @@
 | **IPTV（默认内置）** | `luci-app-zte-iptv`（含 `zte-iptv-omcproxy`、`zte-iptv-msd`） | 全模式 IPTV 套件（专网拨号、纯二层/A+B 混合口桥接、fw4 组播代理、组播转单播） |
 | **透明代理** | `momo` + `luci-app-momo` + `sing-box` | 引入 [nikkinikki-org/OpenWrt-momo](https://github.com/nikkinikki-org/OpenWrt-momo)，自动追更 SagerNet 最新 **Beta 测试版** `sing-box`（`full` 全协议版，自动转换 APK v3 版本号并跳过 `libcronet`），含 `rpcd` SIGCHLD 并发与上传路径兜底修复 |
 | **USB 存储与共享** | `automount`、`ntfs3-mount`、`kmod-fs-{ext4,exfat,ntfs3,vfat}`、中文 NLS、`luci-app-unishare`（`samba4-server` + `webdav2`）、`luci-app-hd-idle` | 适配 F7005MV3 双 USB（USB 3.0 + USB 2.0）自动挂载、Samba4/WebDAV 统一文件共享与机械硬盘休眠 |
-| **在线升级** | `fwupdate` + `luci-app-fwupdate` | 默认指向本仓库 `pangyuanyang-sketch/f7005mv3-zwrt` Releases；固件文件名遵循 `-r<rev>-<hash>.bin` 规范，开箱即用支持检测更新与校验升级 |
+| **在线升级** | `fwupdate` + `luci-app-fwupdate` | 默认指向本仓库 `wlyy666/f7005mv3-zwrt` Releases；固件文件名遵循 `-r<rev>-<hash>.bin` 规范，开箱即用支持检测更新与校验升级 |
 | **异地组网、DDNS 与拥塞控制** | `zerotier` + `luci-app-zerotier`、`ddns-scripts` + `luci-app-ddns`、`kmod-tcp-bbr` | ZeroTier + DDNS（原生支持花生壳 `oray.com` / `3322.org` 等，轻量零常驻）+ BBR 开箱即用；已从 ZWRT 默认包集合中移除 WireGuard |
 | **主题与界面** | `luci-theme-argon`（jerrykuku 最新版，关在线壁纸 + 悬停防闪烁） | 仅保留 Argon 主题（已移除 ZWRT 默认 `luci-theme-design` 与 `luci-theme-bootstrap`）；保留 ZWRT `autocore` 与 `cpufreq` 信息展示 |
 | **常用守护与工具** | `default-settings-chn`、`luci-app-watchcat`、`luci-app-autoreboot`、`luci-app-ttyd`、`luci-app-upnp`、`ethtool-full`、`iperf3`、`htop`、`curl`、`ip-full`、`openssh-sftp-server`、`tcpdump-mini` | 全套中文语言包、断网守护、定时重启、2.5G 测速与 SFTP 支持 |

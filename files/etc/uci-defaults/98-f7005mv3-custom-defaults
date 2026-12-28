@@ -7,11 +7,11 @@ if [ -d "/www/luci-static/argon" ]; then
 	uci -q commit luci
 fi
 
-# 2. 若 fwupdate 仍指向旧默认值或为空，兜底指向本仓库 Releases
+# 2. 若 fwupdate 仍指向旧默认值/旧用户名或为空，兜底迁移到本仓库 Releases
 if [ -f "/etc/config/fwupdate" ]; then
 	cur_repo="$(uci -q get fwupdate.main.repo)"
-	if [ -z "$cur_repo" ] || [ "$cur_repo" = "cnjn/immortalwrt" ]; then
-		uci -q set fwupdate.main.repo='pangyuanyang-sketch/f7005mv3-zwrt'
+	if [ -z "$cur_repo" ] || [ "$cur_repo" = "cnjn/immortalwrt" ] || [ "$cur_repo" = "pangyuanyang-sketch/f7005mv3-zwrt" ]; then
+		uci -q set fwupdate.main.repo='wlyy666/f7005mv3-zwrt'
 		uci -q commit fwupdate
 	fi
 fi

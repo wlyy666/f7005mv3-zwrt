@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="${REPO_ROOT:?REPO_ROOT env var is required}"
-TARGET_REPO="${TARGET_REPO:-pangyuanyang-sketch/f7005mv3-zwrt}"
+TARGET_REPO="${TARGET_REPO:-wlyy666/f7005mv3-zwrt}"
 LAN_IP="${LAN_IP:-192.168.1.1}"
 HOSTNAME="${HOSTNAME:-F7005MV3}"
 SINGBOX_VERSION="${SINGBOX_VERSION:-beta}"
