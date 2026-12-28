@@ -261,6 +261,11 @@ remove_wireguard_and_zwrt_themes() {
     sed -i -E '/^[[:space:]]*(kmod-wireguard|wireguard-tools|luci-proto-wireguard)[[:space:]]*\\?[[:space:]]*$/d' "${zte_target_mk}"
     echo ">>> [diy-part2] 已从 ${zte_target_mk} 移除 WireGuard 默认包"
   fi
+  local zte_kmod_mk="package/kernel/linux/modules/zte.mk"
+  if [ -f "${zte_kmod_mk}" ]; then
+    sed -i -E 's/[[:space:]]*\+kmod-wireguard([[:space:]]|\\|$)/\1/g' "${zte_kmod_mk}"
+    echo ">>> [diy-part2] 已从 ${zte_kmod_mk} (kmod-zte-fnoffload) 移除 +kmod-wireguard 依赖"
+  fi
 
   # 2. 移除 pon-onus.mk 中的 luci-theme-bootstrap 与 luci-theme-design，统一改为 luci-theme-argon
   local pon_mk="target/linux/zte/image/pon-onus.mk"
