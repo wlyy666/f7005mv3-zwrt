@@ -25,7 +25,7 @@
 | **透明代理** | `momo` + `luci-app-momo` + `sing-box` | 引入 [nikkinikki-org/OpenWrt-momo](https://github.com/nikkinikki-org/OpenWrt-momo)，自动追更 SagerNet 最新 **Beta 测试版** `sing-box`（`full` 全协议版，自动转换 APK v3 版本号并跳过 `libcronet`），含 `rpcd` SIGCHLD 并发与上传路径兜底修复 |
 | **USB 存储与共享** | `automount`、`ntfs3-mount`、`kmod-fs-{ext4,exfat,ntfs3,vfat}`、中文 NLS、`luci-app-unishare`（`samba4-server` + `webdav2`）、`luci-app-hd-idle` | 适配 F7005MV3 双 USB（USB 3.0 + USB 2.0）自动挂载、Samba4/WebDAV 统一文件共享与机械硬盘休眠 |
 | **在线升级** | `fwupdate` + `luci-app-fwupdate` | 默认指向本仓库 `pangyuanyang-sketch/f7005mv3-zwrt` Releases；固件文件名遵循 `-r<rev>-<hash>.bin` 规范，开箱即用支持检测更新与校验升级 |
-| **异地组网、DDNS 与拥塞控制** | `zerotier` + `luci-app-zerotier`、`ddns-go` + `luci-app-ddns-go`、`kmod-tcp-bbr` | ZeroTier + DDNS-Go（Cloudflare/阿里云/DNSPod 等）+ BBR 开箱即用；已从 ZWRT 默认包集合中移除 WireGuard |
+| **异地组网、DDNS 与拥塞控制** | `zerotier` + `luci-app-zerotier`、`ddns-scripts` + `luci-app-ddns`、`kmod-tcp-bbr` | ZeroTier + DDNS（原生支持花生壳 `oray.com` / `3322.org` 等，轻量零常驻）+ BBR 开箱即用；已从 ZWRT 默认包集合中移除 WireGuard |
 | **主题与界面** | `luci-theme-argon`（jerrykuku 最新版，关在线壁纸 + 悬停防闪烁） | 仅保留 Argon 主题（已移除 ZWRT 默认 `luci-theme-design` 与 `luci-theme-bootstrap`）；保留 ZWRT `autocore` 与 `cpufreq` 信息展示 |
 | **常用守护与工具** | `default-settings-chn`、`luci-app-watchcat`、`luci-app-autoreboot`、`luci-app-ttyd`、`luci-app-upnp`、`ethtool-full`、`iperf3`、`htop`、`curl`、`ip-full`、`openssh-sftp-server`、`tcpdump-mini` | 全套中文语言包、断网守护、定时重启、2.5G 测速与 SFTP 支持 |
 
@@ -33,7 +33,7 @@
 
 | Workflow | 说明 |
 | --- | --- |
-| **Build ZWRT for ZTE ZXHN F7005MV3** (`build-f7005mv3.yml`) | 手动/自动触发云编译；界面仅保留 `lan_ip`、`hostname`、`publish_release`（固定使用最新 `sing-box` Beta full 版且禁用 NaiveProxy、仅保留 Argon 主题、移除 WireGuard、内置 DDNS-Go 与 IPTV、固定开启并持久化 `ccache`、不启用 tmate SSH） |
+| **Build ZWRT for ZTE ZXHN F7005MV3** (`build-f7005mv3.yml`) | 手动/自动触发云编译；界面仅保留 `lan_ip`、`hostname`、`publish_release`（固定使用最新 `sing-box` Beta full 版且禁用 NaiveProxy、仅保留 Argon 主题、移除 WireGuard、内置 DDNS 与 IPTV、固定开启并持久化 `ccache`、不启用 tmate SSH） |
 | **Watch Upstream & Auto Build (F7005MV3)** (`watch-upstream.yml`) | 北京时间 `09:00` 及 `09:07–01:37` 每 30 分钟巡检上游（默认 10 分钟防抖；`02:00–09:00` 静默不发起自动编译，有更新则顺延至 `09:00` 编译），状态保存在独立分支 `upstream-state` |
 
 监控的上游仓库/路径：

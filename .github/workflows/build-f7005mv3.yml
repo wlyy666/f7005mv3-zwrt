@@ -193,8 +193,9 @@ jobs:
             "CONFIG_PACKAGE_sing-box=y"
             "CONFIG_PACKAGE_zerotier=y"
             "CONFIG_PACKAGE_luci-app-zerotier=y"
-            "CONFIG_PACKAGE_ddns-go=y"
-            "CONFIG_PACKAGE_luci-app-ddns-go=y"
+            "CONFIG_PACKAGE_ddns-scripts=y"
+            "CONFIG_PACKAGE_ddns-scripts-services=y"
+            "CONFIG_PACKAGE_luci-app-ddns=y"
             "CONFIG_PACKAGE_kmod-tcp-bbr=y"
             "CONFIG_PACKAGE_luci-app-watchcat=y"
             "CONFIG_PACKAGE_luci-app-autoreboot=y"
@@ -238,6 +239,8 @@ jobs:
             "CONFIG_PACKAGE_kmod-wireguard=y" \
             "CONFIG_PACKAGE_wireguard-tools=y" \
             "CONFIG_PACKAGE_luci-proto-wireguard=y" \
+            "CONFIG_PACKAGE_ddns-go=y" \
+            "CONFIG_PACKAGE_luci-app-ddns-go=y" \
             "CONFIG_PACKAGE_luci-app-attendedsysupgrade=y"; do
             if grep -qx "${forbidden}" .config; then
               echo "[FORBIDDEN] ${forbidden} should not be enabled!"

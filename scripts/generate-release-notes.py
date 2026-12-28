@@ -38,7 +38,7 @@ KEY_PACKAGES = [
     ("Samba4", "samba4-server"),
     ("WebDAV2", "webdav2"),
     ("Argon 主题", "luci-theme-argon"),
-    ("DDNS-Go", "ddns-go"),
+    ("DDNS", "ddns-scripts"),
 ]
 
 CATEGORY_META = {
@@ -422,7 +422,7 @@ def build_static_section():
 - **透明代理**：`momo` + `luci-app-momo` + `sing-box`（`full` 全 Go 原生协议，含 SIGCHLD 并发与上传路径兜底修复）
 - **USB 存储与统一文件共享**：`automount` + `block-mount` + `ntfs3-mount`（ext4/exFAT/NTFS3/vfat + 中文编码）+ `luci-app-unishare`（Samba4 + WebDAV2）+ `luci-app-hd-idle`
 - **在线升级**：`fwupdate` + `luci-app-fwupdate`（默认检测本仓库 Releases，支持模型与修订号自动匹配）
-- **异地组网与 DDNS**：`zerotier` + `luci-app-zerotier`、`ddns-go` + `luci-app-ddns-go`（已移除 WireGuard 内核/工具/协议）
+- **异地组网与 DDNS**：`zerotier` + `luci-app-zerotier`、`ddns-scripts` + `luci-app-ddns`（原生支持花生壳 `oray.com`，已移除 WireGuard 内核/工具/协议）
 - **常用工具**：`luci-app-watchcat`、`luci-app-autoreboot`、`luci-app-ttyd`、`luci-app-upnp`、`ethtool-full`、`iperf3`、`htop`、`openssh-sftp-server`
 - **主题**：仅保留 `luci-theme-argon`（jerrykuku 最新版，关在线壁纸 + 悬停防闪烁，已移除 ZWRT 默认 Design / Bootstrap 主题）
 
