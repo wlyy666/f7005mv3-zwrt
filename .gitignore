@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+zwrt/
+immortalwrt/
+release_assets/
+release_notes.md
+.ccache/
+*.log

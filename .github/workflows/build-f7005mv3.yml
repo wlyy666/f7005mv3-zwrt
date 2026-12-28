@@ -1,0 +1,569 @@
+name: Build ZWRT for ZTE ZXHN F7005MV3
+
+on:
+  workflow_dispatch:
+    inputs:
+      lan_ip:
+        description: '默认 LAN 管理 IP（主路由推荐 192.168.1.1；纯桥接可改 192.168.100.1）'
+        required: false
+        default: '192.168.1.1'
+        type: string
+      hostname:
+        description: '默认设备主机名'
+        required: false
+        default: 'F7005MV3'
+        type: string
+      singbox_version:
+        description: 'SagerNet/sing-box 版本（latest=原作者最新正式版，prerelease=含测试版，或填版本号如 1.14.11，feed=源默认版）'
+        required: false
+        default: 'latest'
+        type: string
+      singbox_with_naive:
+        description: 'sing-box 是否启用 NaiveProxy 出站（需源码编译 Chromium libcronet，耗时额外增加 3-4 小时！）'
+        required: false
+        default: false
+        type: boolean
+      enable_iptv:
+        description: '是否内置 ZWRT IPTV 套件 (luci-app-zte-iptv)'
+        required: false
+        default: true
+        type: boolean
+      enable_ccache:
+        description: '是否启用 ccache 并持久化 tools/toolchain/ccache 编译缓存（默认开启）'
+        required: false
+        default: true
+        type: boolean
+      ssh_debug:
+        description: '启用 tmate SSH 在线连接（用于在编译前手动执行 make menuconfig 调包）'
+        required: false
+        default: false
+        type: boolean
+      publish_release:
+        description: '编译完成后自动发布到 GitHub Releases'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: https://github.com/fxfall/ZWRT.git
+  UPSTREAM_BRANCH: next
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      tc_cache_prefix: ${{ steps.cache-keys.outputs.tc_cache_prefix }}
+      tc_cache_key: ${{ steps.cache-keys.outputs.tc_cache_key }}
+      ccache_prefix: ${{ steps.cache-keys.outputs.ccache_prefix }}
+      ccache_key: ${{ steps.cache-keys.outputs.ccache_key }}
+      dl_rollover_prefix: ${{ steps.cache-keys.outputs.dl_rollover_prefix }}
+      dl_cache_key: ${{ steps.cache-keys.outputs.dl_cache_key }}
+      dl_saved: ${{ steps.dl-save.outcome == 'success' && 'true' || 'false' }}
+
+    steps:
+      - name: Check available disk space
+        id: disk-check
+        run: |
+          AVAIL_MB="$(df -BM --output=avail "$GITHUB_WORKSPACE" | tail -n1 | tr -dc '0-9')"
+          echo ">>> Workspace available space: ${AVAIL_MB} MiB"
+          if [ "${{ inputs.singbox_with_naive == true && 'true' || 'false' }}" = "true" ] || [ "${AVAIL_MB}" -lt 35840 ]; then
+            echo "need_expand=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "need_expand=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Maximize runner disk space (only when needed)
+        if: steps.disk-check.outputs.need_expand == 'true'
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 6144
+          temp-reserve-mb: 256
+          swap-size-mb: 4096
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-docker-images: 'true'
+
+      - name: Checkout build repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies (ZWRT / ImmortalWrt 25.12)
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo -E apt-get update -y
+          sudo -E apt-get install -y --no-install-recommends \
+            ack antlr3 autoconf automake autopoint binutils bison build-essential \
+            bzip2 ca-certificates ccache clang cmake cpio curl device-tree-compiler \
+            fakeroot file flex gawk gettext genisoimage gcc-multilib g++-multilib git \
+            gperf help2man intltool jq lib32gcc-s1 libc6-dev-i386 libdw-dev libelf-dev \
+            libglib2.0-dev libgmp3-dev libgnutls28-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm lrzsz nano ninja-build p7zip-full patch \
+            pkgconf python3 python3-pip python3-cryptography python3-docutils \
+            python3-ply python3-pyelftools python3-requests qemu-utils quilt re2c \
+            rsync scons sharutils squashfs-tools subversion swig texinfo unzip vim \
+            wget xxd zlib1g-dev zstd
+          sudo -E apt-get autoremove --purge -y
+          sudo -E apt-get clean
+          sudo timedatectl set-timezone "$TZ"
+          df -hT
+
+      - name: Clone upstream fxfall/ZWRT (blobless for real commit revision)
+        run: |
+          git clone --filter=blob:none -b "${UPSTREAM_BRANCH}" "${UPSTREAM_REPO}" zwrt
+          cd zwrt
+          UPSTREAM_SHA="$(git rev-parse --short=8 HEAD)"
+          UPSTREAM_FULL_SHA="$(git rev-parse HEAD)"
+          UPSTREAM_COMMIT_DATE="$(git show -s --format=%ci HEAD)"
+          UPSTREAM_COMMIT_MSG="$(git show -s --format=%s HEAD)"
+          BUILD_DATE="$(date +%Y%m%d-%H%M)"
+          RAW_REV="$(./scripts/getver.sh 2>/dev/null || true)"
+          if printf '%s' "${RAW_REV}" | grep -Eq '^r[0-9]+(\+[0-9]+)?-[0-9a-f]+$'; then
+            FW_REV="${RAW_REV}"
+          else
+            COMMIT_COUNT="$(git rev-list --count HEAD)"
+            FW_REV="r${COMMIT_COUNT}-${UPSTREAM_SHA}"
+          fi
+          {
+            echo "UPSTREAM_SHA=${UPSTREAM_SHA}"
+            echo "UPSTREAM_FULL_SHA=${UPSTREAM_FULL_SHA}"
+            echo "UPSTREAM_COMMIT_DATE=${UPSTREAM_COMMIT_DATE}"
+            echo "UPSTREAM_COMMIT_MSG=${UPSTREAM_COMMIT_MSG}"
+            echo "BUILD_DATE=${BUILD_DATE}"
+            echo "FW_REV=${FW_REV}"
+          } >> "$GITHUB_ENV"
+          echo "Upstream HEAD: ${UPSTREAM_SHA} (FW_REV=${FW_REV}, ${UPSTREAM_COMMIT_DATE}) - ${UPSTREAM_COMMIT_MSG}"
+
+      - name: Run diy-part1.sh (configure feeds)
+        working-directory: zwrt
+        run: |
+          chmod +x "${GITHUB_WORKSPACE}/scripts/diy-part1.sh"
+          "${GITHUB_WORKSPACE}/scripts/diy-part1.sh"
+
+      - name: Update & install feeds
+        working-directory: zwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Run diy-part2.sh (sync latest sing-box / Argon / UniShare, fwupdate repo, patches)
+        working-directory: zwrt
+        env:
+          REPO_ROOT: ${{ github.workspace }}
+          TARGET_REPO: ${{ github.repository }}
+          LAN_IP: ${{ inputs.lan_ip || '192.168.1.1' }}
+          HOSTNAME: ${{ inputs.hostname || 'F7005MV3' }}
+          SINGBOX_VERSION: ${{ inputs.singbox_version || 'latest' }}
+          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x "${GITHUB_WORKSPACE}/scripts/diy-part2.sh"
+          "${GITHUB_WORKSPACE}/scripts/diy-part2.sh"
+
+      - name: Record momo feed SHA
+        working-directory: zwrt
+        run: |
+          if [ -d feeds/momo/.git ]; then
+            echo "FEED_MOMO_SHA=$(git -C feeds/momo rev-parse HEAD)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Load F7005MV3 configuration and run defconfig
+        working-directory: zwrt
+        env:
+          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
+          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
+        run: |
+          cp "${GITHUB_WORKSPACE}/configs/f7005mv3.config" .config
+
+          # 固化 DISTRIB_REVISION 为 FW_REV，与发布文件名保持一致以支持 fwupdate 自动对比升级
+          echo "CONFIG_VERSIONOPT=y" >> .config
+          echo "CONFIG_VERSION_CODE=\"${FW_REV}\"" >> .config
+
+          if [ "${ENABLE_IPTV}" = "true" ]; then
+            echo ">>> Enabling luci-app-zte-iptv"
+            echo "CONFIG_PACKAGE_luci-app-zte-iptv=y" >> .config
+          fi
+
+          if [ "${ENABLE_CCACHE}" = "true" ]; then
+            echo "CONFIG_CCACHE=y" >> .config
+          fi
+
+          make defconfig
+
+      - name: Optional SSH debug session (tmate for menuconfig)
+        if: ${{ inputs.ssh_debug == true }}
+        uses: mxschmitt/action-tmate@v3
+        with:
+          limit-access-to-actor: true
+
+      - name: Verify critical packages in resolved .config
+        working-directory: zwrt
+        env:
+          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
+          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
+        run: |
+          REQUIRED_FLAGS=(
+            "CONFIG_TARGET_zte=y"
+            "CONFIG_TARGET_zte_zx279133=y"
+            "CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y"
+            "CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y"
+            "CONFIG_PACKAGE_kmod-zte-npu=y"
+            "CONFIG_PACKAGE_kmod-zte-fnoffload=y"
+            "CONFIG_PACKAGE_kmod-zte-npu-pon=y"
+            "CONFIG_PACKAGE_kmod-zte-direct-ge=y"
+            "CONFIG_PACKAGE_zte-pon-tools=y"
+            "CONFIG_PACKAGE_luci-app-zte-pon=y"
+            "CONFIG_PACKAGE_npu-qos=y"
+            "CONFIG_PACKAGE_luci-app-zte-sqm=y"
+            "CONFIG_PACKAGE_luci-theme-argon=y"
+            "CONFIG_PACKAGE_luci-theme-design=y"
+            "CONFIG_PACKAGE_fwupdate=y"
+            "CONFIG_PACKAGE_luci-app-fwupdate=y"
+            "CONFIG_PACKAGE_momo=y"
+            "CONFIG_PACKAGE_luci-app-momo=y"
+            "CONFIG_PACKAGE_sing-box=y"
+            "CONFIG_PACKAGE_zerotier=y"
+            "CONFIG_PACKAGE_luci-app-zerotier=y"
+            "CONFIG_PACKAGE_kmod-tcp-bbr=y"
+            "CONFIG_PACKAGE_luci-app-watchcat=y"
+            "CONFIG_PACKAGE_luci-app-autoreboot=y"
+            "CONFIG_PACKAGE_luci-app-ttyd=y"
+            "CONFIG_PACKAGE_luci-app-upnp=y"
+            "CONFIG_PACKAGE_ethtool-full=y"
+            "CONFIG_PACKAGE_iperf3=y"
+            "CONFIG_PACKAGE_openssh-sftp-server=y"
+            "CONFIG_PACKAGE_automount=y"
+            "CONFIG_PACKAGE_ntfs3-mount=y"
+            "CONFIG_PACKAGE_kmod-fs-ntfs3=y"
+            "CONFIG_PACKAGE_unishare=y"
+            "CONFIG_PACKAGE_samba4-server=y"
+            "CONFIG_PACKAGE_webdav2=y"
+            "CONFIG_PACKAGE_luci-app-unishare=y"
+            "CONFIG_PACKAGE_luci-app-hd-idle=y"
+          )
+
+          if [ "${ENABLE_IPTV}" = "true" ]; then
+            REQUIRED_FLAGS+=("CONFIG_PACKAGE_luci-app-zte-iptv=y")
+          fi
+
+          MISSING=0
+          for flag in "${REQUIRED_FLAGS[@]}"; do
+            if grep -qx "${flag}" .config; then
+              echo "[OK] ${flag}"
+            else
+              echo "[MISSING] ${flag}"
+              MISSING=1
+            fi
+          done
+
+          if [ "${SINGBOX_WITH_NAIVE}" != "true" ] && grep -qx "CONFIG_PACKAGE_libcronet=y" .config; then
+            echo "[WARN] CONFIG_PACKAGE_libcronet=y was unexpectedly pulled in!"
+            MISSING=1
+          fi
+
+          for forbidden in \
+            "CONFIG_TARGET_MULTI_PROFILE=y" \
+            "CONFIG_PACKAGE_sing-box-tiny=y" \
+            "CONFIG_PACKAGE_ksmbd-server=y" \
+            "CONFIG_PACKAGE_luci-app-ksmbd=y" \
+            "CONFIG_PACKAGE_luci-app-attendedsysupgrade=y"; do
+            if grep -qx "${forbidden}" .config; then
+              echo "[FORBIDDEN] ${forbidden} should not be enabled!"
+              MISSING=1
+            fi
+          done
+
+          if [ "${MISSING}" -ne 0 ]; then
+            echo "::error::One or more required packages were dropped during make defconfig!"
+            exit 1
+          fi
+
+      - name: Compute cache keys
+        id: cache-keys
+        working-directory: zwrt
+        env:
+          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
+          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
+          SINGBOX_RESOLVED_VERSION: ${{ env.SINGBOX_RESOLVED_VERSION || 'unknown' }}
+        run: |
+          OS_ID="$(. /etc/os-release && echo "${ID}-${VERSION_ID}")"
+          TC_HASH="$({
+            echo "os=${OS_ID}"
+            echo "arch=$(uname -m)"
+            echo "ccache=${ENABLE_CCACHE}"
+            git ls-tree HEAD tools toolchain rules.mk include/toolchain-build.mk include/target.mk include/host-build.mk
+            grep -E '^(CONFIG_TARGET_zte|CONFIG_TARGET_OPTIMIZATION|CONFIG_GCC_VERSION|CONFIG_BINUTILS_VERSION|CONFIG_LIBC|CONFIG_MUSL|CONFIG_CCACHE|CONFIG_USE_LLVM|CONFIG_BPF_TOOLCHAIN)=' .config | sort || true
+          } | sha256sum | cut -c1-16)"
+          CFG_HASH="$(sha256sum .config | cut -c1-12)"
+          DL_CFG_HASH="$(cat "${GITHUB_WORKSPACE}/configs/f7005mv3.config" feeds.conf.default | sha256sum | cut -c1-12)"
+
+          TC_CACHE_PREFIX="tc-v1-${OS_ID}-zte-zx279133"
+          TC_CACHE_KEY="${TC_CACHE_PREFIX}-${TC_HASH}"
+          CCACHE_PREFIX="ccache-v1-${OS_ID}-f7005mv3"
+          CCACHE_KEY="${CCACHE_PREFIX}-${UPSTREAM_SHA}-${CFG_HASH}"
+          DL_PREFIX="dl-v1-zwrt-naive${SINGBOX_WITH_NAIVE}"
+          DL_SB_PREFIX="${DL_PREFIX}-sb${SINGBOX_RESOLVED_VERSION}"
+          DL_CACHE_KEY="${DL_SB_PREFIX}-f7005mv3-${DL_CFG_HASH}"
+
+          {
+            echo "tc_cache_prefix=${TC_CACHE_PREFIX}"
+            echo "tc_cache_key=${TC_CACHE_KEY}"
+            echo "ccache_prefix=${CCACHE_PREFIX}"
+            echo "ccache_key=${CCACHE_KEY}"
+            echo "dl_prefix=${DL_PREFIX}"
+            echo "dl_sb_prefix=${DL_SB_PREFIX}"
+            echo "dl_rollover_prefix=${DL_PREFIX}-"
+            echo "dl_cache_key=${DL_CACHE_KEY}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Restore tools/toolchain cache
+        id: tc-restore
+        if: ${{ inputs.enable_ccache != false }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            zwrt/staging_dir/host
+            zwrt/staging_dir/toolchain-*
+          key: ${{ steps.cache-keys.outputs.tc_cache_key }}
+
+      - name: Prepare restored tools/toolchain cache
+        id: tc-prepare
+        if: ${{ inputs.enable_ccache != false && steps.tc-restore.outputs.cache-hit == 'true' }}
+        working-directory: zwrt
+        run: |
+          if [ -x staging_dir/host/bin/ccache ] && \
+             compgen -G "staging_dir/toolchain-*/info.mk" > /dev/null && \
+             compgen -G "staging_dir/toolchain-*/stamp/.gcc_final_installed" > /dev/null; then
+            mkdir -p tmp
+            echo "1" > tmp/.build
+            touch staging_dir/toolchain-*/info.mk
+            find staging_dir/host staging_dir/toolchain-* -type d -name stamp 2>/dev/null | while read -r DIR; do
+              find "$DIR" -type f ! -name '.tools_compile_*' ! -name '.toolchain_compile' -exec touch {} +
+            done
+            sleep 1
+            find staging_dir/host/stamp -type f -name '.tools_compile_*' -exec touch {} + 2>/dev/null || true
+            for stdir in staging_dir/toolchain-*/stamp; do
+              [ -d "$stdir" ] && [ -f "$stdir/.gcc_final_installed" ] && touch "$stdir/.toolchain_compile"
+            done
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Restored tools/toolchain cache is incomplete; rebuilding cleanly."
+            rm -rf staging_dir/host staging_dir/toolchain-*
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore F7005MV3 ccache
+        id: ccache-restore
+        if: ${{ inputs.enable_ccache != false }}
+        uses: actions/cache/restore@v4
+        with:
+          path: zwrt/.ccache
+          key: ${{ steps.cache-keys.outputs.ccache_key }}
+          restore-keys: |
+            ${{ steps.cache-keys.outputs.ccache_prefix }}-
+
+      - name: Restore dl directory
+        id: dl-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: zwrt/dl
+          key: ${{ steps.cache-keys.outputs.dl_cache_key }}
+          restore-keys: |
+            ${{ steps.cache-keys.outputs.dl_sb_prefix }}-
+            ${{ steps.cache-keys.outputs.dl_prefix }}-
+
+      - name: Download package sources
+        working-directory: zwrt
+        run: |
+          make download -j8
+          # 仅清理 dl/ 顶层损坏的源码压缩包，绝不递归删除 dl/go-mod-cache/ 内的 Go 源码文件
+          find dl -maxdepth 1 -type f -size -1024c -exec ls -l {} \;
+          find dl -maxdepth 1 -type f -size -1024c -exec rm -f {} \;
+          make download -j1 V=s
+
+      - name: Save dl directory
+        id: dl-save
+        if: steps.dl-restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: zwrt/dl
+          key: ${{ steps.cache-keys.outputs.dl_cache_key }}
+
+      - name: Prebuild tools and toolchain (on cache miss)
+        if: ${{ inputs.enable_ccache != false && steps.tc-prepare.outputs.valid != 'true' }}
+        working-directory: zwrt
+        run: |
+          mkdir -p .ccache
+          printf 'max_size = 2.5G\n' > .ccache/ccache.conf
+          echo ">>> Building tools and toolchain with $(nproc) threads..."
+          make -j"$(nproc)" tools/compile || make -j1 V=s tools/compile
+          make -j"$(nproc)" toolchain/compile || make -j1 V=s toolchain/compile
+          sleep 1
+          for stdir in staging_dir/toolchain-*/stamp; do
+            [ -d "$stdir" ] && [ -f "$stdir/.gcc_final_installed" ] && touch "$stdir/.toolchain_compile"
+          done
+
+      - name: Save tools/toolchain cache
+        if: ${{ inputs.enable_ccache != false && steps.tc-prepare.outputs.valid != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            zwrt/staging_dir/host
+            zwrt/staging_dir/toolchain-*
+          key: ${{ steps.cache-keys.outputs.tc_cache_key }}
+
+      - name: Compile ZWRT firmware
+        working-directory: zwrt
+        env:
+          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
+        run: |
+          if [ "${ENABLE_CCACHE}" = "true" ]; then
+            mkdir -p .ccache
+            printf 'max_size = 2.5G\n' > .ccache/ccache.conf
+            if [ -x ./staging_dir/host/bin/ccache ]; then
+              CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -z || true
+            fi
+          fi
+          echo ">>> Compiling with $(nproc) threads..."
+          make -j"$(nproc)" || make -j1 V=s
+          if [ "${ENABLE_CCACHE}" = "true" ] && [ -x ./staging_dir/host/bin/ccache ]; then
+            CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -s || true
+          fi
+          df -hT
+
+      - name: Save F7005MV3 ccache
+        if: ${{ inputs.enable_ccache != false && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: zwrt/.ccache
+          key: ${{ steps.cache-keys.outputs.ccache_key }}
+
+      - name: Collect build outputs (fwupdate-compatible naming)
+        working-directory: zwrt
+        run: |
+          OUT_DIR="${GITHUB_WORKSPACE}/release_assets"
+          TARGET_DIR="bin/targets/zte/zx279133"
+          mkdir -p "${OUT_DIR}"
+
+          echo ">>> Files in ${TARGET_DIR}:"
+          ls -lh "${TARGET_DIR}"
+
+          SYSUP_SRC="$(find "${TARGET_DIR}" -maxdepth 1 -name '*zte_f7005mv3*squashfs-sysupgrade.bin' | head -n1)"
+          INITRD_SRC="$(find "${TARGET_DIR}" -maxdepth 1 -name '*zte_f7005mv3*initramfs.itb' | head -n1)"
+
+          if [ -z "${SYSUP_SRC}" ]; then
+            echo "::error::Cannot find zte_f7005mv3 squashfs-sysupgrade.bin in ${TARGET_DIR}"
+            exit 1
+          fi
+          cp -v "${SYSUP_SRC}" "${OUT_DIR}/zwrt-zte-zx279133-zte_f7005mv3-squashfs-sysupgrade-${FW_REV}.bin"
+
+          if [ -n "${INITRD_SRC}" ]; then
+            cp -v "${INITRD_SRC}" "${OUT_DIR}/zwrt-zte-zx279133-zte_f7005mv3-initramfs-${FW_REV}.itb"
+          fi
+
+          [ -f "${TARGET_DIR}/sha256sums" ] && cp -v "${TARGET_DIR}/sha256sums" "${OUT_DIR}/"
+          [ -f "${TARGET_DIR}/config.buildinfo" ] && cp -v "${TARGET_DIR}/config.buildinfo" "${OUT_DIR}/"
+          cp -v "${TARGET_DIR}"/*.manifest "${OUT_DIR}/" 2>/dev/null || true
+
+          ./scripts/diffconfig.sh > "${OUT_DIR}/diffconfig.seed"
+
+          cd "${OUT_DIR}"
+          sha256sum *.bin *.itb 2>/dev/null > SHA256SUMS.txt
+          ls -lh "${OUT_DIR}"
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrt-f7005mv3-${{ env.BUILD_DATE }}-${{ env.UPSTREAM_SHA }}
+          path: release_assets/
+          retention-days: 14
+
+      - name: Generate Release notes (with update benefits & changelog)
+        if: ${{ inputs.publish_release != false }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LAN_IP: ${{ inputs.lan_ip || '192.168.1.1' }}
+          HOSTNAME: ${{ inputs.hostname || 'F7005MV3' }}
+          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
+          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
+        run: |
+          python3 "${GITHUB_WORKSPACE}/scripts/generate-release-notes.py" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --zwrt-dir "${GITHUB_WORKSPACE}/zwrt" \
+            --assets-dir "${GITHUB_WORKSPACE}/release_assets" \
+            --current-tag "f7005mv3-${BUILD_DATE}-${UPSTREAM_SHA}" \
+            --output "${GITHUB_WORKSPACE}/release_notes.md"
+          cat "${GITHUB_WORKSPACE}/release_notes.md" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release != false }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: f7005mv3-${{ env.BUILD_DATE }}-${{ env.UPSTREAM_SHA }}
+          name: ZTE ZXHN F7005MV3 ZWRT Linux ${{ env.KERNEL_VERSION || '7.3' }} (${{ env.BUILD_DATE }} / ${{ env.FW_REV }})
+          body_path: release_notes.md
+          files: release_assets/*
+          make_latest: true
+
+  cache-rollover:
+    name: Roll superseded build caches
+    needs: build
+    if: ${{ inputs.enable_ccache != false && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cache-rollover-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TC_PREFIX: ${{ needs.build.outputs.tc_cache_prefix }}
+      TC_KEY: ${{ needs.build.outputs.tc_cache_key }}
+      CCACHE_PREFIX: ${{ needs.build.outputs.ccache_prefix }}
+      CCACHE_KEY: ${{ needs.build.outputs.ccache_key }}
+      DL_PREFIX: ${{ needs.build.outputs.dl_rollover_prefix }}
+      DL_KEY: ${{ needs.build.outputs.dl_cache_key }}
+      DL_SAVED: ${{ needs.build.outputs.dl_saved }}
+    steps:
+      - name: Delete superseded caches
+        run: |
+          set -euo pipefail
+
+          prune_prefix() {
+            local prefix="$1"
+            local keep_key="$2"
+            [ -n "$prefix" ] && [ -n "$keep_key" ] || return 0
+
+            if ! gh cache list --repo "$GH_REPO" --key "$keep_key" --ref "$GITHUB_REF" --limit 50 --json key --jq '.[].key' | grep -Fxq "$keep_key"; then
+              echo "skip pruning ${prefix}: keep key ${keep_key} not found yet"
+              return 0
+            fi
+
+            gh cache list --repo "$GH_REPO" --key "$prefix" --ref "$GITHUB_REF" --limit 100 --json id,key --jq '.[] | [.id, .key] | @tsv' |
+              while IFS=$'\t' read -r cache_id cache_key; do
+                [ -n "$cache_id" ] || continue
+                [ "$cache_key" = "$keep_key" ] && continue
+                echo "deleting superseded cache ${cache_id}: ${cache_key}"
+                gh cache delete "$cache_id" --repo "$GH_REPO" || echo "warning: failed to delete ${cache_id}"
+              done
+          }
+
+          prune_prefix "${TC_PREFIX}-" "${TC_KEY}"
+          prune_prefix "${CCACHE_PREFIX}-" "${CCACHE_KEY}"
+          if [ "${DL_SAVED}" = "true" ]; then
+            prune_prefix "${DL_PREFIX}" "${DL_KEY}"
+          fi

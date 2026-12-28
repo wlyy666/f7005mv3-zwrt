@@ -1,0 +1,19 @@
+#!/bin/sh
+# 首次开机默认设置：
+# 1. 默认 LuCI 主题切换为 Argon（同时保留内置 Design 主题可手动切换）
+if [ -d "/www/luci-static/argon" ]; then
+	uci -q set luci.main.mediaurlbase='/luci-static/argon'
+	uci -q set luci.themes.Argon='/luci-static/argon'
+	uci -q commit luci
+fi
+
+# 2. 若 fwupdate 仍指向旧默认值或为空，兜底指向本仓库 Releases
+if [ -f "/etc/config/fwupdate" ]; then
+	cur_repo="$(uci -q get fwupdate.main.repo)"
+	if [ -z "$cur_repo" ] || [ "$cur_repo" = "cnjn/immortalwrt" ]; then
+		uci -q set fwupdate.main.repo='pangyuanyang-sketch/f7005mv3-zwrt'
+		uci -q commit fwupdate
+	fi
+fi
+
+exit 0
