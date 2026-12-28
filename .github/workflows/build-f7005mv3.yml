@@ -39,6 +39,8 @@ jobs:
     outputs:
       tc_cache_prefix: ${{ steps.cache-keys.outputs.tc_cache_prefix }}
       tc_cache_key: ${{ steps.cache-keys.outputs.tc_cache_key }}
+      hostpkg_prefix: ${{ steps.cache-keys.outputs.hostpkg_prefix }}
+      hostpkg_key: ${{ steps.cache-keys.outputs.hostpkg_key }}
       ccache_prefix: ${{ steps.cache-keys.outputs.ccache_prefix }}
       ccache_key: ${{ steps.cache-keys.outputs.ccache_key }}
       dl_rollover_prefix: ${{ steps.cache-keys.outputs.dl_rollover_prefix }}
@@ -271,11 +273,19 @@ jobs:
             git ls-tree HEAD tools toolchain rules.mk include/toolchain-build.mk include/target.mk include/host-build.mk
             grep -E '^(CONFIG_TARGET_zte|CONFIG_TARGET_OPTIMIZATION|CONFIG_GCC_VERSION|CONFIG_BINUTILS_VERSION|CONFIG_LIBC|CONFIG_MUSL|CONFIG_CCACHE|CONFIG_USE_LLVM|CONFIG_BPF_TOOLCHAIN)=' .config | sort || true
           } | sha256sum | cut -c1-16)"
+          HOSTPKG_HASH="$({
+            echo "os=${OS_ID}"
+            echo "arch=$(uname -m)"
+            cat feeds.conf.default
+            grep -E '^(CONFIG_TARGET_zte|CONFIG_DEVEL|CONFIG_CCACHE|CONFIG_PACKAGE_)' .config | sort || true
+          } | sha256sum | cut -c1-16)"
           CFG_HASH="$(sha256sum .config | cut -c1-12)"
           DL_CFG_HASH="$(cat "${GITHUB_WORKSPACE}/configs/f7005mv3.config" feeds.conf.default | sha256sum | cut -c1-12)"
 
           TC_CACHE_PREFIX="tc-v2-${OS_ID}-zte-zx279133"
           TC_CACHE_KEY="${TC_CACHE_PREFIX}-${TC_HASH}"
+          HOSTPKG_PREFIX="hostpkg-v1-${OS_ID}-zte-zx279133"
+          HOSTPKG_KEY="${HOSTPKG_PREFIX}-${HOSTPKG_HASH}"
           CCACHE_PREFIX="ccache-v2-${OS_ID}-f7005mv3"
           CCACHE_KEY="${CCACHE_PREFIX}-${UPSTREAM_SHA}-${CFG_HASH}"
           DL_PREFIX="dl-v1-zwrt-naivefalse"
@@ -285,6 +295,8 @@ jobs:
           {
             echo "tc_cache_prefix=${TC_CACHE_PREFIX}"
             echo "tc_cache_key=${TC_CACHE_KEY}"
+            echo "hostpkg_prefix=${HOSTPKG_PREFIX}"
+            echo "hostpkg_key=${HOSTPKG_KEY}"
             echo "ccache_prefix=${CCACHE_PREFIX}"
             echo "ccache_key=${CCACHE_KEY}"
             echo "dl_prefix=${DL_PREFIX}"
@@ -326,6 +338,31 @@ jobs:
             echo "::warning::Restored tools/toolchain cache is incomplete; rebuilding cleanly."
             rm -rf staging_dir/host staging_dir/toolchain-*
             echo "valid=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore hostpkg cache (golang/host & build-time host packages)
+        id: hostpkg-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: zwrt/staging_dir/hostpkg
+          key: ${{ steps.cache-keys.outputs.hostpkg_key }}
+          restore-keys: |
+            ${{ steps.cache-keys.outputs.hostpkg_prefix }}-
+
+      - name: Prepare restored hostpkg cache
+        if: steps.hostpkg-restore.outputs.cache-matched-key != ''
+        working-directory: zwrt
+        run: |
+          if [ -d staging_dir/hostpkg/stamp ]; then
+            find staging_dir/hostpkg -type d -name stamp 2>/dev/null | while read -r DIR; do
+              find "$DIR" -type f -exec touch {} +
+            done
+            mkdir -p tmp
+            echo "1" > tmp/.build
+            echo ">>> Restored hostpkg cache: ${{ steps.hostpkg-restore.outputs.cache-matched-key }}"
+          else
+            echo "::warning::Restored hostpkg cache has no stamp directory; rebuilding cleanly."
+            rm -rf staging_dir/hostpkg
           fi
 
       - name: Restore F7005MV3 ccache
@@ -404,6 +441,14 @@ jobs:
             CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -s || true
           fi
           df -hT
+
+      - name: Save hostpkg cache
+        if: steps.hostpkg-restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: zwrt/staging_dir/hostpkg
+          key: ${{ steps.cache-keys.outputs.hostpkg_key }}
 
       - name: Save F7005MV3 ccache
         if: steps.ccache-restore.outputs.cache-hit != 'true'
@@ -493,6 +538,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TC_PREFIX: ${{ needs.build.outputs.tc_cache_prefix }}
       TC_KEY: ${{ needs.build.outputs.tc_cache_key }}
+      HOSTPKG_PREFIX: ${{ needs.build.outputs.hostpkg_prefix }}
+      HOSTPKG_KEY: ${{ needs.build.outputs.hostpkg_key }}
       CCACHE_PREFIX: ${{ needs.build.outputs.ccache_prefix }}
       CCACHE_KEY: ${{ needs.build.outputs.ccache_key }}
       DL_PREFIX: ${{ needs.build.outputs.dl_rollover_prefix }}
@@ -523,6 +570,7 @@ jobs:
           }
 
           prune_prefix "${TC_PREFIX}-" "${TC_KEY}"
+          prune_prefix "${HOSTPKG_PREFIX}-" "${HOSTPKG_KEY}"
           prune_prefix "${CCACHE_PREFIX}-" "${CCACHE_KEY}"
           if [ "${DL_SAVED}" = "true" ]; then
             prune_prefix "${DL_PREFIX}" "${DL_KEY}"
