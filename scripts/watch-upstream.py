@@ -21,6 +21,7 @@ import urllib.request
 
 DEFAULT_TARGET_REPO = "pangyuanyang-sketch/f7005mv3-zwrt"
 DEFAULT_TARGET_REF = "main"
+CST_TZ = datetime.timezone(datetime.timedelta(hours=8), name="Asia/Shanghai")
 
 WORKFLOWS = [
     ("ZTE ZXHN F7005MV3", "build-f7005mv3.yml"),
@@ -123,6 +124,34 @@ def parse_iso_utc(ts):
     if ts.endswith("Z"):
         ts = ts[:-1] + "+00:00"
     return datetime.datetime.fromisoformat(ts).astimezone(datetime.timezone.utc)
+
+
+def parse_blackout_window(spec):
+    """Parse hour blackout window like '2-9' (02:00 inclusive to 09:00 exclusive).
+
+    Returns (start_hour, end_hour) or None when disabled ('none' / '').
+    """
+    raw = (spec or "").strip().lower()
+    if not raw or raw in ("none", "off", "false", "0"):
+        return None
+    if "-" not in raw:
+        raise ValueError(f"Invalid --blackout-window '{spec}', expected START-END (e.g. 2-9) or none")
+    start_s, end_s = raw.split("-", 1)
+    start_h, end_h = int(start_s), int(end_s)
+    if not (0 <= start_h <= 23 and 0 <= end_h <= 23) or start_h == end_h:
+        raise ValueError(f"Invalid --blackout-window hours '{spec}', expected distinct integers in 0..23")
+    return start_h, end_h
+
+
+def is_in_blackout(now_utc, window):
+    """Return True if now_utc falls inside [start_hour:00, end_hour:00) in Asia/Shanghai."""
+    if not window:
+        return False
+    start_h, end_h = window
+    hour = now_utc.astimezone(CST_TZ).hour
+    if start_h < end_h:
+        return start_h <= hour < end_h
+    return hour >= start_h or hour < end_h
 
 
 def fetch_upstream_item(item, token):
@@ -240,6 +269,11 @@ def main():
     parser.add_argument("--target-repo", default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_TARGET_REPO))
     parser.add_argument("--target-ref", default=DEFAULT_TARGET_REF)
     parser.add_argument("--quiet-minutes", type=float, default=10.0)
+    parser.add_argument(
+        "--blackout-window",
+        default="2-9",
+        help="Asia/Shanghai hour window to defer auto-builds, e.g. '2-9' for [02:00, 09:00), or 'none'.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--init-state", action="store_true")
@@ -275,6 +309,8 @@ def main():
             )
 
     now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_cst = now_utc.astimezone(CST_TZ)
+    blackout_window = parse_blackout_window(args.blackout_window)
     new_state_payload = {
         "updated_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "upstreams": current_items,
@@ -324,6 +360,19 @@ def main():
     print(f">>> Detected {len(changes)} upstream update(s):")
     for c in changes:
         print(f"  * {c['label']}: {c['from']} -> {c['to']} ({c['summary']})")
+
+    if not args.force and is_in_blackout(now_utc, blackout_window):
+        start_h, end_h = blackout_window
+        set_github_output("state_changed", "false")
+        set_github_output("dispatched", "false")
+        decision = (
+            f"Deferred: current time {now_cst.strftime('%H:%M')} Asia/Shanghai is inside "
+            f"auto-build blackout window ({start_h:02d}:00-{end_h:02d}:00); "
+            f"pending update(s) will be built at {end_h:02d}:00."
+        )
+        print(f">>> {decision}")
+        write_step_summary(build_summary_md(decision, current_items, prev_items, changes))
+        return 0
 
     if not args.force:
         active = find_active_runs(args.target_repo, token)

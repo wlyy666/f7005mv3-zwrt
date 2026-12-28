@@ -2,8 +2,10 @@ name: Watch Upstream & Auto Build (F7005MV3)
 
 on:
   schedule:
-    # 避开整点/整刻钟拥堵，在每小时第 07、37 分钟错峰巡检上游更新（定时默认 10 分钟防抖）
-    - cron: '7,37 * * * *'
+    # 北京时间 09:00 立即补检夜间积压更新（UTC 01:00 = CST 09:00）
+    - cron: '0 1 * * *'
+    # 北京时间 09:07 ~ 次日 01:37（UTC 01:07 ~ 17:37）每 30 分钟错峰巡检；02:00-09:00 静默不触发编译
+    - cron: '7,37 1-17 * * *'
 
   workflow_dispatch:
     inputs:
@@ -75,12 +77,14 @@ jobs:
           FORCE_DISPATCH: ${{ inputs.force_dispatch || 'false' }}
           INIT_STATE_ONLY: ${{ inputs.init_state_only || 'false' }}
           QUIET_MINUTES: ${{ github.event_name == 'schedule' && '10' || inputs.quiet_minutes || '0' }}
+          BLACKOUT_WINDOW: ${{ github.event_name == 'schedule' && '2-9' || 'none' }}
         run: |
           ARGS=(
             --state-file /tmp/upstream-state/state.json
             --target-repo "${GITHUB_REPOSITORY}"
             --target-ref main
             --quiet-minutes "${QUIET_MINUTES}"
+            --blackout-window "${BLACKOUT_WINDOW}"
           )
           [ "${DRY_RUN}" = "true" ] && ARGS+=(--dry-run)
           [ "${FORCE_DISPATCH}" = "true" ] && ARGS+=(--force)

@@ -34,7 +34,7 @@
 | Workflow | 说明 |
 | --- | --- |
 | **Build ZWRT for ZTE ZXHN F7005MV3** (`build-f7005mv3.yml`) | 手动/自动触发云编译；界面仅保留 `lan_ip`、`hostname`、`publish_release`（固定使用最新 `sing-box` full 版且禁用 NaiveProxy、默认内置 IPTV、固定开启并持久化 `ccache`、不启用 tmate SSH） |
-| **Watch Upstream & Auto Build (F7005MV3)** (`watch-upstream.yml`) | 每小时第 `07`、`37` 分钟错峰巡检上游（默认 10 分钟防抖静默期），状态保存在独立分支 `upstream-state` |
+| **Watch Upstream & Auto Build (F7005MV3)** (`watch-upstream.yml`) | 北京时间 `09:00` 及 `09:07–01:37` 每 30 分钟巡检上游（默认 10 分钟防抖；`02:00–09:00` 静默不发起自动编译，有更新则顺延至 `09:00` 编译），状态保存在独立分支 `upstream-state` |
 
 监控的上游仓库/路径：
 - `fxfall/ZWRT` (`next`)
