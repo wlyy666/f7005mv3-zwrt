@@ -418,7 +418,7 @@ def generate_changelog_section(target_repo, current_tag, curr_meta, token):
 def build_static_section():
     return """### 内置核心功能
 - **ZWRT 原生光猫与 NPU 加速**：`kmod-zte-npu` + `kmod-npu-tun` + `kmod-zte-fnoffload` + `kmod-zte-direct-ge` + `kmod-zte-npu-pon` + `zte-pon-tools` + `luci-app-zte-pon` + `npu-qos` + `sqm-npu-policy` + `luci-app-zte-sqm` + `zx-sec-ctl` + `kmod-tcp-bbr` + `cpufreq`
-- **IPTV（如启用）**：`luci-app-zte-iptv`（`zte-iptv-omcproxy` + `zte-iptv-msd`，支持专网拨号 / 纯二层及混合口桥接 / fw4 组播代理 / 组播转单播）
+- **IPTV**：`luci-app-zte-iptv`（`zte-iptv-omcproxy` + `zte-iptv-msd`，支持专网拨号 / 纯二层及混合口桥接 / fw4 组播代理 / 组播转单播）
 - **透明代理**：`momo` + `luci-app-momo` + `sing-box`（`full` 全 Go 原生协议，含 SIGCHLD 并发与上传路径兜底修复）
 - **USB 存储与统一文件共享**：`automount` + `block-mount` + `ntfs3-mount`（ext4/exFAT/NTFS3/vfat + 中文编码）+ `luci-app-unishare`（Samba4 + WebDAV2）+ `luci-app-hd-idle`
 - **在线升级**：`fwupdate` + `luci-app-fwupdate`（默认检测本仓库 Releases，支持模型与修订号自动匹配）

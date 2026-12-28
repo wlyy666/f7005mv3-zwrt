@@ -22,11 +22,6 @@ on:
         required: false
         default: false
         type: boolean
-      enable_iptv:
-        description: '自动触发编译时是否内置 IPTV 套件 (luci-app-zte-iptv)'
-        required: false
-        default: true
-        type: boolean
       quiet_minutes:
         description: '手动触发防抖静默分钟数（默认 0=有更新立即编译；定时巡检固定使用 10 分钟防抖）'
         required: false
@@ -79,14 +74,12 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
           FORCE_DISPATCH: ${{ inputs.force_dispatch || 'false' }}
           INIT_STATE_ONLY: ${{ inputs.init_state_only || 'false' }}
-          ENABLE_IPTV: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_iptv == false && 'false' || 'true' }}
           QUIET_MINUTES: ${{ github.event_name == 'schedule' && '10' || inputs.quiet_minutes || '0' }}
         run: |
           ARGS=(
             --state-file /tmp/upstream-state/state.json
             --target-repo "${GITHUB_REPOSITORY}"
             --target-ref main
-            --enable-iptv "${ENABLE_IPTV}"
             --quiet-minutes "${QUIET_MINUTES}"
           )
           [ "${DRY_RUN}" = "true" ] && ARGS+=(--dry-run)

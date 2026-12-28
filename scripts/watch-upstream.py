@@ -239,7 +239,6 @@ def main():
     parser.add_argument("--state-file", required=True)
     parser.add_argument("--target-repo", default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_TARGET_REPO))
     parser.add_argument("--target-ref", default=DEFAULT_TARGET_REF)
-    parser.add_argument("--enable-iptv", default="true", choices=("true", "false"))
     parser.add_argument("--quiet-minutes", type=float, default=10.0)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
@@ -355,9 +354,6 @@ def main():
                 return 0
 
     dispatch_inputs = {
-        "enable_iptv": args.enable_iptv,
-        "singbox_version": "latest",
-        "singbox_with_naive": "false",
         "publish_release": "true",
     }
 
@@ -384,8 +380,7 @@ def main():
     set_github_output("state_changed", "true")
     set_github_output("dispatched", "true")
     decision = (
-        f"Dispatched F7005MV3 build with enable_iptv={args.enable_iptv} "
-        f"for {len(changes)} upstream update(s)."
+        f"Dispatched F7005MV3 build for {len(changes)} upstream update(s)."
     )
     print(f">>> {decision}")
     write_step_summary(build_summary_md(decision, current_items, prev_items, changes))

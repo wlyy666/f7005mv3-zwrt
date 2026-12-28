@@ -21,7 +21,7 @@
 | 分类 | 已内置组件 | 说明 |
 | --- | --- | --- |
 | **NPU 硬件加速与光猫核心** | `kmod-zte-npu`、`kmod-npu-tun`、`kmod-zte-fnoffload`、`kmod-zte-direct-ge`、`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、`npu-qos`、`sqm-npu-policy`、`luci-app-zte-sqm`、`zx-sec-ctl` | ZWRT 原生 `ZFP V4.0` 硬件转发、BTTL SEC 硬件加密、10G 光口管理与 DDM 光功率、硬件 SQM v5 |
-| **IPTV（默认开启 / 可开关）** | `luci-app-zte-iptv`（含 `zte-iptv-omcproxy`、`zte-iptv-msd`） | 全模式 IPTV 套件（专网拨号、纯二层/A+B 混合口桥接、fw4 组播代理、组播转单播）；可在触发 workflow 时关闭 |
+| **IPTV（默认内置）** | `luci-app-zte-iptv`（含 `zte-iptv-omcproxy`、`zte-iptv-msd`） | 全模式 IPTV 套件（专网拨号、纯二层/A+B 混合口桥接、fw4 组播代理、组播转单播） |
 | **透明代理** | `momo` + `luci-app-momo` + `sing-box` | 引入 [nikkinikki-org/OpenWrt-momo](https://github.com/nikkinikki-org/OpenWrt-momo)，自动追更 SagerNet 最新正式版 `sing-box`（`full` 全协议版，默认跳过 `libcronet`），含 `rpcd` SIGCHLD 并发与上传路径兜底修复 |
 | **USB 存储与共享** | `automount`、`ntfs3-mount`、`kmod-fs-{ext4,exfat,ntfs3,vfat}`、中文 NLS、`luci-app-unishare`（`samba4-server` + `webdav2`）、`luci-app-hd-idle` | 适配 F7005MV3 双 USB（USB 3.0 + USB 2.0）自动挂载、Samba4/WebDAV 统一文件共享与机械硬盘休眠 |
 | **在线升级** | `fwupdate` + `luci-app-fwupdate` | 默认指向本仓库 `pangyuanyang-sketch/f7005mv3-zwrt` Releases；固件文件名遵循 `-r<rev>-<hash>.bin` 规范，开箱即用支持检测更新与校验升级 |
@@ -33,7 +33,7 @@
 
 | Workflow | 说明 |
 | --- | --- |
-| **Build ZWRT for ZTE ZXHN F7005MV3** (`build-f7005mv3.yml`) | 手动/自动触发云编译，支持自定义 `lan_ip`、`hostname`、`singbox_version`、`singbox_with_naive`、`enable_iptv`、`enable_ccache`、`ssh_debug`、`publish_release` |
+| **Build ZWRT for ZTE ZXHN F7005MV3** (`build-f7005mv3.yml`) | 手动/自动触发云编译；界面仅保留 `lan_ip`、`hostname`、`publish_release`（固定使用最新 `sing-box` full 版且禁用 NaiveProxy、默认内置 IPTV、固定开启并持久化 `ccache`、不启用 tmate SSH） |
 | **Watch Upstream & Auto Build (F7005MV3)** (`watch-upstream.yml`) | 每小时第 `07`、`37` 分钟错峰巡检上游（默认 10 分钟防抖静默期），状态保存在独立分支 `upstream-state` |
 
 监控的上游仓库/路径：

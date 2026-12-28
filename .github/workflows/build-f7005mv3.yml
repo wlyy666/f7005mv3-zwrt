@@ -13,31 +13,6 @@ on:
         required: false
         default: 'F7005MV3'
         type: string
-      singbox_version:
-        description: 'SagerNet/sing-box 版本（latest=原作者最新正式版，prerelease=含测试版，或填版本号如 1.14.11，feed=源默认版）'
-        required: false
-        default: 'latest'
-        type: string
-      singbox_with_naive:
-        description: 'sing-box 是否启用 NaiveProxy 出站（需源码编译 Chromium libcronet，耗时额外增加 3-4 小时！）'
-        required: false
-        default: false
-        type: boolean
-      enable_iptv:
-        description: '是否内置 ZWRT IPTV 套件 (luci-app-zte-iptv)'
-        required: false
-        default: true
-        type: boolean
-      enable_ccache:
-        description: '是否启用 ccache 并持久化 tools/toolchain/ccache 编译缓存（默认开启）'
-        required: false
-        default: true
-        type: boolean
-      ssh_debug:
-        description: '启用 tmate SSH 在线连接（用于在编译前手动执行 make menuconfig 调包）'
-        required: false
-        default: false
-        type: boolean
       publish_release:
         description: '编译完成后自动发布到 GitHub Releases'
         required: false
@@ -76,7 +51,7 @@ jobs:
         run: |
           AVAIL_MB="$(df -BM --output=avail "$GITHUB_WORKSPACE" | tail -n1 | tr -dc '0-9')"
           echo ">>> Workspace available space: ${AVAIL_MB} MiB"
-          if [ "${{ inputs.singbox_with_naive == true && 'true' || 'false' }}" = "true" ] || [ "${AVAIL_MB}" -lt 35840 ]; then
+          if [ "${AVAIL_MB}" -lt 35840 ]; then
             echo "need_expand=true" >> "$GITHUB_OUTPUT"
           else
             echo "need_expand=false" >> "$GITHUB_OUTPUT"
@@ -165,8 +140,8 @@ jobs:
           TARGET_REPO: ${{ github.repository }}
           LAN_IP: ${{ inputs.lan_ip || '192.168.1.1' }}
           HOSTNAME: ${{ inputs.hostname || 'F7005MV3' }}
-          SINGBOX_VERSION: ${{ inputs.singbox_version || 'latest' }}
-          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
+          SINGBOX_VERSION: latest
+          SINGBOX_WITH_NAIVE: 'false'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x "${GITHUB_WORKSPACE}/scripts/diy-part2.sh"
@@ -181,9 +156,6 @@ jobs:
 
       - name: Load F7005MV3 configuration and run defconfig
         working-directory: zwrt
-        env:
-          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
-          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
         run: |
           cp "${GITHUB_WORKSPACE}/configs/f7005mv3.config" .config
 
@@ -191,28 +163,13 @@ jobs:
           echo "CONFIG_VERSIONOPT=y" >> .config
           echo "CONFIG_VERSION_CODE=\"${FW_REV}\"" >> .config
 
-          if [ "${ENABLE_IPTV}" = "true" ]; then
-            echo ">>> Enabling luci-app-zte-iptv"
-            echo "CONFIG_PACKAGE_luci-app-zte-iptv=y" >> .config
-          fi
-
-          if [ "${ENABLE_CCACHE}" = "true" ]; then
-            echo "CONFIG_CCACHE=y" >> .config
-          fi
+          # 默认启用 ccache 并持久化编译缓存
+          echo "CONFIG_CCACHE=y" >> .config
 
           make defconfig
 
-      - name: Optional SSH debug session (tmate for menuconfig)
-        if: ${{ inputs.ssh_debug == true }}
-        uses: mxschmitt/action-tmate@v3
-        with:
-          limit-access-to-actor: true
-
       - name: Verify critical packages in resolved .config
         working-directory: zwrt
-        env:
-          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
-          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
         run: |
           REQUIRED_FLAGS=(
             "CONFIG_TARGET_zte=y"
@@ -227,6 +184,7 @@ jobs:
             "CONFIG_PACKAGE_luci-app-zte-pon=y"
             "CONFIG_PACKAGE_npu-qos=y"
             "CONFIG_PACKAGE_luci-app-zte-sqm=y"
+            "CONFIG_PACKAGE_luci-app-zte-iptv=y"
             "CONFIG_PACKAGE_luci-theme-argon=y"
             "CONFIG_PACKAGE_luci-theme-design=y"
             "CONFIG_PACKAGE_fwupdate=y"
@@ -254,10 +212,6 @@ jobs:
             "CONFIG_PACKAGE_luci-app-hd-idle=y"
           )
 
-          if [ "${ENABLE_IPTV}" = "true" ]; then
-            REQUIRED_FLAGS+=("CONFIG_PACKAGE_luci-app-zte-iptv=y")
-          fi
-
           MISSING=0
           for flag in "${REQUIRED_FLAGS[@]}"; do
             if grep -qx "${flag}" .config; then
@@ -268,7 +222,7 @@ jobs:
             fi
           done
 
-          if [ "${SINGBOX_WITH_NAIVE}" != "true" ] && grep -qx "CONFIG_PACKAGE_libcronet=y" .config; then
+          if grep -qx "CONFIG_PACKAGE_libcronet=y" .config; then
             echo "[WARN] CONFIG_PACKAGE_libcronet=y was unexpectedly pulled in!"
             MISSING=1
           fi
@@ -294,15 +248,13 @@ jobs:
         id: cache-keys
         working-directory: zwrt
         env:
-          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
-          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
           SINGBOX_RESOLVED_VERSION: ${{ env.SINGBOX_RESOLVED_VERSION || 'unknown' }}
         run: |
           OS_ID="$(. /etc/os-release && echo "${ID}-${VERSION_ID}")"
           TC_HASH="$({
             echo "os=${OS_ID}"
             echo "arch=$(uname -m)"
-            echo "ccache=${ENABLE_CCACHE}"
+            echo "ccache=true"
             git ls-tree HEAD tools toolchain rules.mk include/toolchain-build.mk include/target.mk include/host-build.mk
             grep -E '^(CONFIG_TARGET_zte|CONFIG_TARGET_OPTIMIZATION|CONFIG_GCC_VERSION|CONFIG_BINUTILS_VERSION|CONFIG_LIBC|CONFIG_MUSL|CONFIG_CCACHE|CONFIG_USE_LLVM|CONFIG_BPF_TOOLCHAIN)=' .config | sort || true
           } | sha256sum | cut -c1-16)"
@@ -313,7 +265,7 @@ jobs:
           TC_CACHE_KEY="${TC_CACHE_PREFIX}-${TC_HASH}"
           CCACHE_PREFIX="ccache-v1-${OS_ID}-f7005mv3"
           CCACHE_KEY="${CCACHE_PREFIX}-${UPSTREAM_SHA}-${CFG_HASH}"
-          DL_PREFIX="dl-v1-zwrt-naive${SINGBOX_WITH_NAIVE}"
+          DL_PREFIX="dl-v1-zwrt-naivefalse"
           DL_SB_PREFIX="${DL_PREFIX}-sb${SINGBOX_RESOLVED_VERSION}"
           DL_CACHE_KEY="${DL_SB_PREFIX}-f7005mv3-${DL_CFG_HASH}"
 
@@ -330,7 +282,6 @@ jobs:
 
       - name: Restore tools/toolchain cache
         id: tc-restore
-        if: ${{ inputs.enable_ccache != false }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -340,7 +291,7 @@ jobs:
 
       - name: Prepare restored tools/toolchain cache
         id: tc-prepare
-        if: ${{ inputs.enable_ccache != false && steps.tc-restore.outputs.cache-hit == 'true' }}
+        if: steps.tc-restore.outputs.cache-hit == 'true'
         working-directory: zwrt
         run: |
           if [ -x staging_dir/host/bin/ccache ] && \
@@ -366,7 +317,6 @@ jobs:
 
       - name: Restore F7005MV3 ccache
         id: ccache-restore
-        if: ${{ inputs.enable_ccache != false }}
         uses: actions/cache/restore@v4
         with:
           path: zwrt/.ccache
@@ -403,7 +353,7 @@ jobs:
           key: ${{ steps.cache-keys.outputs.dl_cache_key }}
 
       - name: Prebuild tools and toolchain (on cache miss)
-        if: ${{ inputs.enable_ccache != false && steps.tc-prepare.outputs.valid != 'true' }}
+        if: steps.tc-prepare.outputs.valid != 'true'
         working-directory: zwrt
         run: |
           mkdir -p .ccache
@@ -417,7 +367,7 @@ jobs:
           done
 
       - name: Save tools/toolchain cache
-        if: ${{ inputs.enable_ccache != false && steps.tc-prepare.outputs.valid != 'true' }}
+        if: steps.tc-prepare.outputs.valid != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -428,25 +378,21 @@ jobs:
 
       - name: Compile ZWRT firmware
         working-directory: zwrt
-        env:
-          ENABLE_CCACHE: ${{ inputs.enable_ccache != false && 'true' || 'false' }}
         run: |
-          if [ "${ENABLE_CCACHE}" = "true" ]; then
-            mkdir -p .ccache
-            printf 'max_size = 2.5G\n' > .ccache/ccache.conf
-            if [ -x ./staging_dir/host/bin/ccache ]; then
-              CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -z || true
-            fi
+          mkdir -p .ccache
+          printf 'max_size = 2.5G\n' > .ccache/ccache.conf
+          if [ -x ./staging_dir/host/bin/ccache ]; then
+            CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -z || true
           fi
           echo ">>> Compiling with $(nproc) threads..."
           make -j"$(nproc)" || make -j1 V=s
-          if [ "${ENABLE_CCACHE}" = "true" ] && [ -x ./staging_dir/host/bin/ccache ]; then
+          if [ -x ./staging_dir/host/bin/ccache ]; then
             CCACHE_DIR="$PWD/.ccache" ./staging_dir/host/bin/ccache -s || true
           fi
           df -hT
 
       - name: Save F7005MV3 ccache
-        if: ${{ inputs.enable_ccache != false && steps.ccache-restore.outputs.cache-hit != 'true' }}
+        if: steps.ccache-restore.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -499,8 +445,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LAN_IP: ${{ inputs.lan_ip || '192.168.1.1' }}
           HOSTNAME: ${{ inputs.hostname || 'F7005MV3' }}
-          SINGBOX_WITH_NAIVE: ${{ inputs.singbox_with_naive || 'false' }}
-          ENABLE_IPTV: ${{ inputs.enable_iptv != false && 'true' || 'false' }}
+          SINGBOX_WITH_NAIVE: 'false'
+          ENABLE_IPTV: 'true'
         run: |
           python3 "${GITHUB_WORKSPACE}/scripts/generate-release-notes.py" \
             --repo "${GITHUB_REPOSITORY}" \
@@ -523,7 +469,7 @@ jobs:
   cache-rollover:
     name: Roll superseded build caches
     needs: build
-    if: ${{ inputs.enable_ccache != false && needs.build.result == 'success' }}
+    if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     concurrency:
       group: cache-rollover-${{ github.ref }}
