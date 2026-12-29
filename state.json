@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-29T07:54:28Z",
+  "updated_at": "2026-12-29T16:26:07Z",
   "upstreams": {
     "zwrt": {
-      "id": "357a899b0bf523a15bd54599cfa7c78432c957d7",
-      "short": "357a899b",
-      "timestamp": "2026-12-29T01:17:28Z",
-      "summary": "zte: zx279132/zx279133: advertise 10GBASE-CR/T on XPCS and rearm XMAC1 SFP+ 10GBASE-R"
+      "id": "0202a35d5051ee2ded629551ddfcebefeb9e7df8",
+      "short": "0202a35d",
+      "timestamp": "2026-12-29T16:12:48Z",
+      "summary": "luci-app-zte-iptv: preserve non-candidate bridge ports (e.g. pon) in set_bridge_ports()"
     },
     "openwrt_momo": {
       "id": "201584dde933e9b1b094bca313719466cd1a3910",
@@ -44,7 +44,7 @@
       "summary": "luci-app-unishare: fix NPE on save if path='/'"
     }
   },
-  "last_dispatched_at": "2026-12-29T07:54:28Z",
+  "last_dispatched_at": "2026-12-29T16:26:07Z",
   "last_dispatched_workflows": [
     "build-f7005mv3.yml"
   ],
@@ -52,18 +52,10 @@
     {
       "key": "zwrt",
       "label": "fxfall/ZWRT (next)",
-      "from": "770b9f0c",
-      "to": "357a899b",
-      "timestamp": "2026-12-29T01:17:28Z",
-      "summary": "zte: zx279132/zx279133: advertise 10GBASE-CR/T on XPCS and rearm XMAC1 SFP+ 10GBASE-R"
-    },
-    {
-      "key": "sing_box",
-      "label": "SagerNet/sing-box (latest beta)",
-      "from": "v1.15.0-beta.6",
-      "to": "v1.15.0-beta.7",
-      "timestamp": "2026-12-28T15:13:58Z",
-      "summary": "1.15.0-beta.7"
+      "from": "357a899b",
+      "to": "0202a35d",
+      "timestamp": "2026-12-29T16:12:48Z",
+      "summary": "luci-app-zte-iptv: preserve non-candidate bridge ports (e.g. pon) in set_bridge_ports()"
     }
   ]
 }
