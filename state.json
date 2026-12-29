@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-28T11:09:33Z",
+  "updated_at": "2026-12-29T07:54:28Z",
   "upstreams": {
     "zwrt": {
-      "id": "770b9f0ccf82e83901a3110f8c9611e4d631b44c",
-      "short": "770b9f0c",
-      "timestamp": "2026-12-28T07:03:38Z",
-      "summary": "zte: add ZTE ZXHN G301 (ZX279132) support with sysupgrade (#666, #667)"
+      "id": "357a899b0bf523a15bd54599cfa7c78432c957d7",
+      "short": "357a899b",
+      "timestamp": "2026-12-29T01:17:28Z",
+      "summary": "zte: zx279132/zx279133: advertise 10GBASE-CR/T on XPCS and rearm XMAC1 SFP+ 10GBASE-R"
     },
     "openwrt_momo": {
       "id": "201584dde933e9b1b094bca313719466cd1a3910",
@@ -14,10 +14,10 @@
       "summary": "fix: keep flags interval/auto-merge only for ip/port sets"
     },
     "sing_box": {
-      "id": "v1.15.0-beta.6",
-      "short": "v1.15.0-beta.6",
-      "timestamp": "2026-12-24T10:39:25Z",
-      "summary": "1.15.0-beta.6"
+      "id": "v1.15.0-beta.7",
+      "short": "v1.15.0-beta.7",
+      "timestamp": "2026-12-28T15:13:58Z",
+      "summary": "1.15.0-beta.7"
     },
     "luci_theme_argon": {
       "id": "v3.2.3",
@@ -44,5 +44,26 @@
       "summary": "luci-app-unishare: fix NPE on save if path='/'"
     }
   },
-  "note": "auto-initialized baseline on first run"
+  "last_dispatched_at": "2026-12-29T07:54:28Z",
+  "last_dispatched_workflows": [
+    "build-f7005mv3.yml"
+  ],
+  "last_changes": [
+    {
+      "key": "zwrt",
+      "label": "fxfall/ZWRT (next)",
+      "from": "770b9f0c",
+      "to": "357a899b",
+      "timestamp": "2026-12-29T01:17:28Z",
+      "summary": "zte: zx279132/zx279133: advertise 10GBASE-CR/T on XPCS and rearm XMAC1 SFP+ 10GBASE-R"
+    },
+    {
+      "key": "sing_box",
+      "label": "SagerNet/sing-box (latest beta)",
+      "from": "v1.15.0-beta.6",
+      "to": "v1.15.0-beta.7",
+      "timestamp": "2026-12-28T15:13:58Z",
+      "summary": "1.15.0-beta.7"
+    }
+  ]
 }
