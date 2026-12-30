@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-29T16:26:07Z",
+  "updated_at": "2026-12-30T07:38:58Z",
   "upstreams": {
     "zwrt": {
-      "id": "0202a35d5051ee2ded629551ddfcebefeb9e7df8",
-      "short": "0202a35d",
-      "timestamp": "2026-12-29T16:12:48Z",
-      "summary": "luci-app-zte-iptv: preserve non-candidate bridge ports (e.g. pon) in set_bridge_ports()"
+      "id": "7e75b1a449bf87db97a46840c4e58f519ae2938c",
+      "short": "7e75b1a4",
+      "timestamp": "2026-12-30T07:25:31Z",
+      "summary": "luci-app-sfp, zte_sr7420: add SFP/SFP+ diagnostics and speed control"
     },
     "openwrt_momo": {
       "id": "201584dde933e9b1b094bca313719466cd1a3910",
@@ -44,7 +44,7 @@
       "summary": "luci-app-unishare: fix NPE on save if path='/'"
     }
   },
-  "last_dispatched_at": "2026-12-29T16:26:07Z",
+  "last_dispatched_at": "2026-12-30T07:38:58Z",
   "last_dispatched_workflows": [
     "build-f7005mv3.yml"
   ],
@@ -52,10 +52,10 @@
     {
       "key": "zwrt",
       "label": "fxfall/ZWRT (next)",
-      "from": "357a899b",
-      "to": "0202a35d",
-      "timestamp": "2026-12-29T16:12:48Z",
-      "summary": "luci-app-zte-iptv: preserve non-candidate bridge ports (e.g. pon) in set_bridge_ports()"
+      "from": "0202a35d",
+      "to": "7e75b1a4",
+      "timestamp": "2026-12-30T07:25:31Z",
+      "summary": "luci-app-sfp, zte_sr7420: add SFP/SFP+ diagnostics and speed control"
     }
   ]
 }
