@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-30T07:38:58Z",
+  "updated_at": "2026-12-30T15:57:43Z",
   "upstreams": {
     "zwrt": {
-      "id": "7e75b1a449bf87db97a46840c4e58f519ae2938c",
-      "short": "7e75b1a4",
-      "timestamp": "2026-12-30T07:25:31Z",
-      "summary": "luci-app-sfp, zte_sr7420: add SFP/SFP+ diagnostics and speed control"
+      "id": "8c7d5d7d8e35ba95b1d488324064ae93f624ff80",
+      "short": "8c7d5d7d",
+      "timestamp": "2026-12-30T12:54:03Z",
+      "summary": "zmesh: skip local backhaul watcher on wired-only controllers"
     },
     "openwrt_momo": {
       "id": "201584dde933e9b1b094bca313719466cd1a3910",
@@ -44,7 +44,7 @@
       "summary": "luci-app-unishare: fix NPE on save if path='/'"
     }
   },
-  "last_dispatched_at": "2026-12-30T07:38:58Z",
+  "last_dispatched_at": "2026-12-30T15:57:43Z",
   "last_dispatched_workflows": [
     "build-f7005mv3.yml"
   ],
@@ -52,10 +52,10 @@
     {
       "key": "zwrt",
       "label": "fxfall/ZWRT (next)",
-      "from": "0202a35d",
-      "to": "7e75b1a4",
-      "timestamp": "2026-12-30T07:25:31Z",
-      "summary": "luci-app-sfp, zte_sr7420: add SFP/SFP+ diagnostics and speed control"
+      "from": "7e75b1a4",
+      "to": "8c7d5d7d",
+      "timestamp": "2026-12-30T12:54:03Z",
+      "summary": "zmesh: skip local backhaul watcher on wired-only controllers"
     }
   ]
 }
