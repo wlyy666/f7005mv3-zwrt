@@ -2,7 +2,7 @@
 """Monitor upstream repositories and trigger ZTE ZXHN F7005MV3 ZWRT builds.
 
 Features:
-- Watches fxfall/ZWRT (next), Momo, sing-box, Argon, and UniShare paths.
+- Watches fxfall/ZWRT (master), Momo, sing-box, Argon, and UniShare paths.
 - Skips dispatch if the build workflow is currently queued or in progress.
 - Applies a configurable quiet window (debounce) so paired commits coalesce.
 - Only updates state after workflow_dispatch succeeds.
@@ -30,10 +30,10 @@ WORKFLOWS = [
 UPSTREAMS = [
     {
         "key": "zwrt",
-        "label": "fxfall/ZWRT (next)",
+        "label": "fxfall/ZWRT (master)",
         "type": "branch",
         "repo": "fxfall/ZWRT",
-        "ref": "next",
+        "ref": "master",
     },
     {
         "key": "openwrt_momo",

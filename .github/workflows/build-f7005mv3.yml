@@ -29,7 +29,7 @@ concurrency:
 
 env:
   UPSTREAM_REPO: https://github.com/fxfall/ZWRT.git
-  UPSTREAM_BRANCH: next
+  UPSTREAM_BRANCH: master
   TZ: Asia/Shanghai
 
 jobs:

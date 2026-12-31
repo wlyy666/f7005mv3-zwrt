@@ -1,7 +1,7 @@
 # ZTE ZXHN F7005MV3 — ZWRT (ImmortalWrt 25.12 / Linux 7.3) 云编译仓库
 
 面向 **中兴 ZXHN F7005MV3（中国移动版，HW V3.0，`vid=5`）** 的独立 GitHub Actions 云编译仓库。  
-上游基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`next` 分支，ImmortalWrt `openwrt-25.12` / Linux `7.3.10`），参考 [pt1500-h01-immortalwrt](https://github.com/wlyy666/pt1500-h01-immortalwrt) 的 PT1570 定制需求构建，自动同步最新版 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/releases) 及 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon/releases)，并将固件自动发布至本仓库 **Releases**。
+上游基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`master` 分支，ImmortalWrt `openwrt-25.12` / Linux `7.3.10`），参考 [pt1500-h01-immortalwrt](https://github.com/wlyy666/pt1500-h01-immortalwrt) 的 PT1570 定制需求构建，自动同步最新版 [SagerNet/sing-box](https://github.com/SagerNet/sing-box/releases) 及 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon/releases)，并将固件自动发布至本仓库 **Releases**。
 
 ## 目标硬件规格
 
@@ -37,7 +37,7 @@
 | **Watch Upstream & Auto Build (F7005MV3)** (`watch-upstream.yml`) | 北京时间 `09:00` 及 `09:07–01:37` 每 30 分钟巡检上游（默认 10 分钟防抖；`02:00–09:00` 静默不发起自动编译，有更新则顺延至 `09:00` 编译），状态保存在独立分支 `upstream-state` |
 
 监控的上游仓库/路径：
-- `fxfall/ZWRT` (`next`)
+- `fxfall/ZWRT` (`master`)
 - `nikkinikki-org/OpenWrt-momo` (`main`)
 - `SagerNet/sing-box`（最新 Beta 测试版 Release）
 - `jerrykuku/luci-theme-argon`（最新正式版 Release）
@@ -52,7 +52,7 @@ python3 scripts/watch-upstream.py --state-file /tmp/state.json --dry-run
 
 ## 刷机与安全须知
 
-> 完整步骤请务必以 ZWRT 上游教程为准：[`docs/flashing/ttl-flash-f7005mv3.md`](https://github.com/fxfall/ZWRT/blob/next/docs/flashing/ttl-flash-f7005mv3.md)
+> 完整步骤请务必以 ZWRT 上游教程为准：[`docs/flashing/ttl-flash-f7005mv3.md`](https://github.com/fxfall/ZWRT/blob/master/docs/flashing/ttl-flash-f7005mv3.md)
 
 1. **首次刷机必须备份原厂分区并留档环境变量**：通过 3.3V TTL（仅接 TX/RX/GND）进入 U-Boot，先留档 `printenv` / `mtd list`，再 TFTP 引导 `*-initramfs.itb` 进入内存版，备份 `mtd0`/`mtd1`/`mtd2`（`u-boot`、`others`、`parameter tags`）。
 2. **正式固件采用 249 MiB 大空间分区方案**：`16 MiB kernel @ 0x700000` + `233 MiB ubi @ 0x1700000`。若曾刷过旧版 `8M + 145M` 小分区，**严禁直接 `sysupgrade` 跨分区升级**，须按教程通过 TTL 重刷并更新保存 U-Boot `mtdparts` 与 `bootcmd`。

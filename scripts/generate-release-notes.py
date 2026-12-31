@@ -252,7 +252,7 @@ def generate_changelog_section(target_repo, current_tag, curr_meta, token):
     if not prev_rel:
         return (
             "### 🚀 本次更新收益\n\n"
-            "- 首次发布 F7005MV3 固件，已集成当前最新 ZWRT `next` 分支代码与完整功能套件。\n"
+            "- 首次发布 F7005MV3 固件，已集成当前最新 ZWRT `master` 分支代码与完整功能套件。\n"
         )
 
     prev_tag = prev_rel.get("tag_name") or "上一版"
@@ -432,7 +432,7 @@ def build_static_section():
 - `SHA256SUMS.txt` / `diffconfig.seed` / `config.buildinfo` / `*.manifest`：校验值与编译配置快照
 
 ### 刷机与升级提醒
-> 首次刷机务必参考 ZWRT 官方教程：[`docs/flashing/ttl-flash-f7005mv3.md`](https://github.com/fxfall/ZWRT/blob/next/docs/flashing/ttl-flash-f7005mv3.md)
+> 首次刷机务必参考 ZWRT 官方教程：[`docs/flashing/ttl-flash-f7005mv3.md`](https://github.com/fxfall/ZWRT/blob/master/docs/flashing/ttl-flash-f7005mv3.md)
 
 1. 首次从原厂刷入需通过 3.3V TTL（不接 VCC）先 TFTP 引导 `initramfs.itb`，备份 `mtd0`/`mtd1`/`mtd2` 后再刷写 `squashfs-sysupgrade.bin` 并更新保存 U-Boot `249 MiB` 分区环境变量。
 2. **旧版小分区（`8M + 145M`）严禁直接 `sysupgrade` 升级到当前 249 MiB 版本**。
@@ -528,7 +528,7 @@ def main():
         f"- **目标机型**：中兴 ZXHN F7005MV3（移动版 HW V3.0，`zte_f7005mv3`，`249 MiB nand-ubi`）\n"
         f"{kernel_line}"
         f"{rev_line}"
-        f"- **上游源码**：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` (`{upstream_short}`)\n"
+        f"- **上游源码**：[fxfall/ZWRT](https://github.com/fxfall/ZWRT) `master` (`{upstream_short}`)\n"
         f"- **上游最新提交**：{upstream_msg} (`{upstream_date}`)\n"
         f"- **默认管理地址**：`http://{lan_ip}`（用户名 `root`，初始无密码，默认中文 + Argon 主题）\n"
         f"- **默认主机名**：`{hostname}`\n"
