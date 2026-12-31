@@ -26,8 +26,8 @@ KEY_PACKAGES = [
     ("Linux 内核", "kernel"),
     ("sing-box", "sing-box"),
     ("Momo", "momo"),
-    ("NPU 驱动", "kmod-zte-npu"),
-    ("PON 驱动", "kmod-zte-npu-pon"),
+    ("NNP 驱动", "kmod-nnp"),
+    ("NNP 固件", "nnp-firmware"),
     ("PON 工具", "zte-pon-tools"),
     ("PON 界面", "luci-app-zte-pon"),
     ("NPU SQM", "npu-qos"),
@@ -417,7 +417,7 @@ def generate_changelog_section(target_repo, current_tag, curr_meta, token):
 
 def build_static_section():
     return """### 内置核心功能
-- **ZWRT 原生光猫与 NPU 加速**：`kmod-zte-npu` + `kmod-npu-tun` + `kmod-zte-fnoffload` + `kmod-zte-direct-ge` + `kmod-zte-npu-pon` + `zte-pon-tools` + `luci-app-zte-pon` + `npu-qos` + `sqm-npu-policy` + `luci-app-zte-sqm` + `zx-sec-ctl` + `kmod-tcp-bbr` + `cpufreq`
+- **ZWRT 原生光猫与 NNP 加速**：`kmod-nnp` + `nnp-firmware` + `zte-core` + `zte-pon-tools` + `luci-app-zte-pon` + `npu-qos` + `sqm-npu-policy` + `luci-app-zte-sqm` + `zx-sec-ctl` + `kmod-tcp-bbr` + `cpufreq`
 - **IPTV**：`luci-app-zte-iptv`（`zte-iptv-omcproxy` + `zte-iptv-msd`，支持专网拨号 / 纯二层及混合口桥接 / fw4 组播代理 / 组播转单播）
 - **透明代理**：`momo` + `luci-app-momo` + `sing-box`（`full` 全 Go 原生协议，含 SIGCHLD 并发与上传路径兜底修复）
 - **USB 存储与统一文件共享**：`automount` + `block-mount` + `ntfs3-mount`（ext4/exFAT/NTFS3/vfat + 中文编码）+ `luci-app-unishare`（Samba4 + WebDAV2）+ `luci-app-hd-idle`

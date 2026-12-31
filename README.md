@@ -20,7 +20,7 @@
 
 | 分类 | 已内置组件 | 说明 |
 | --- | --- | --- |
-| **NPU 硬件加速与光猫核心** | `kmod-zte-npu`、`kmod-npu-tun`、`kmod-zte-fnoffload`、`kmod-zte-direct-ge`、`kmod-zte-npu-pon`、`zte-pon-tools`、`luci-app-zte-pon`、`npu-qos`、`sqm-npu-policy`、`luci-app-zte-sqm`、`zx-sec-ctl` | ZWRT 原生 `ZFP V4.0` 硬件转发、BTTL SEC 硬件加密、10G 光口管理与 DDM 光功率、硬件 SQM v5 |
+| **NPU 硬件加速与光猫核心** | `kmod-nnp`、`nnp-firmware`、`zte-core`、`zte-pon-tools`、`luci-app-zte-pon`、`npu-qos`、`sqm-npu-policy`、`luci-app-zte-sqm`、`zx-sec-ctl` | ZWRT 原生 `nnp` 硬件转发、BTTL SEC 硬件加密、10G 光口管理与 DDM 光功率、硬件 SQM v5 |
 | **IPTV（默认内置）** | `luci-app-zte-iptv`（含 `zte-iptv-omcproxy`、`zte-iptv-msd`） | 全模式 IPTV 套件（专网拨号、纯二层/A+B 混合口桥接、fw4 组播代理、组播转单播） |
 | **透明代理** | `momo` + `luci-app-momo` + `sing-box` | 引入 [nikkinikki-org/OpenWrt-momo](https://github.com/nikkinikki-org/OpenWrt-momo)，自动追更 SagerNet 最新 **Beta 测试版** `sing-box`（`full` 全协议版，自动转换 APK v3 版本号并跳过 `libcronet`），含 `rpcd` SIGCHLD 并发与上传路径兜底修复 |
 | **USB 存储与共享** | `automount`、`ntfs3-mount`、`kmod-fs-{ext4,exfat,ntfs3,vfat}`、中文 NLS、`luci-app-unishare`（`samba4-server` + `webdav2`）、`luci-app-hd-idle` | 适配 F7005MV3 双 USB（USB 3.0 + USB 2.0）自动挂载、Samba4/WebDAV 统一文件共享与机械硬盘休眠 |
