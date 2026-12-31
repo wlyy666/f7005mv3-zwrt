@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-30T15:57:43Z",
+  "updated_at": "2026-12-31T07:43:19Z",
   "upstreams": {
     "zwrt": {
-      "id": "8c7d5d7d8e35ba95b1d488324064ae93f624ff80",
-      "short": "8c7d5d7d",
-      "timestamp": "2026-12-30T12:54:03Z",
-      "summary": "zmesh: skip local backhaul watcher on wired-only controllers"
+      "id": "c30d78536dc16669bb247e85bb5248e023d63c21",
+      "short": "c30d7853",
+      "timestamp": "2026-12-31T05:35:25Z",
+      "summary": "zte,nnp: enable L2 bridge 0-CPU offload for ZX279133 0x0703 companion LAN"
     },
     "openwrt_momo": {
       "id": "201584dde933e9b1b094bca313719466cd1a3910",
@@ -44,18 +44,18 @@
       "summary": "luci-app-unishare: fix NPE on save if path='/'"
     }
   },
-  "last_dispatched_at": "2026-12-30T15:57:43Z",
+  "last_dispatched_at": "2026-12-31T07:43:19Z",
   "last_dispatched_workflows": [
     "build-f7005mv3.yml"
   ],
   "last_changes": [
     {
       "key": "zwrt",
-      "label": "fxfall/ZWRT (next)",
-      "from": "7e75b1a4",
-      "to": "8c7d5d7d",
-      "timestamp": "2026-12-30T12:54:03Z",
-      "summary": "zmesh: skip local backhaul watcher on wired-only controllers"
+      "label": "fxfall/ZWRT (master)",
+      "from": "8c7d5d7d",
+      "to": "c30d7853",
+      "timestamp": "2026-12-31T05:35:25Z",
+      "summary": "zte,nnp: enable L2 bridge 0-CPU offload for ZX279133 0x0703 companion LAN"
     }
   ]
 }
