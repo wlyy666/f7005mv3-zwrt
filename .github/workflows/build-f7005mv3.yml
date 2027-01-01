@@ -268,7 +268,7 @@ jobs:
             echo "os=${OS_ID}"
             echo "arch=$(uname -m)"
             echo "ccache=true"
-            git ls-tree HEAD tools toolchain rules.mk include/toolchain-build.mk include/target.mk include/host-build.mk
+            git ls-tree HEAD tools toolchain include/toolchain-build.mk
             grep -E '^(CONFIG_TARGET_zte|CONFIG_TARGET_OPTIMIZATION|CONFIG_GCC_VERSION|CONFIG_BINUTILS_VERSION|CONFIG_LIBC|CONFIG_MUSL|CONFIG_CCACHE|CONFIG_USE_LLVM|CONFIG_BPF_TOOLCHAIN)=' .config | sort || true
           } | sha256sum | cut -c1-16)"
           HOSTPKG_HASH="$({
